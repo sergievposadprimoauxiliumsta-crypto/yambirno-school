@@ -1,4 +1,4 @@
-const CACHE_NAME = "yambirno-school-v19";
+const CACHE_NAME = "yambirno-school-v20";
 const NETWORK_TIMEOUT_MS = 4000;
 const SNAPSHOT_TIMEOUT_MS = 4500;
 
@@ -11,7 +11,7 @@ const ASSETS_TO_CACHE = [
   "./styles.css",
   "./motion.css",
   "./script.js",
-  "./motion.js"
+  "./cinema-engine.js"
 ];
 
 const OPTIONAL_ASSETS = [
