@@ -100,8 +100,8 @@
     var msk = getMoscowParts();
     var m = msk.month;
     var d = msk.day;
-    if ((m === 12 && d >= 20) || (m === 1 && d <= 10)) return "newyear";
-    if (m === 12 || m === 1 || m === 2) return "winter";
+    if (m === 12 || (m === 1 && d <= 10)) return "newyear";
+    if (m === 1 || m === 2) return "winter";
     if (m >= 3 && m <= 5) return "spring";
     if (m >= 6 && m <= 8) return "summer";
     return "autumn";
