@@ -1,28 +1,30 @@
 /* ==========================================================================
-   Living Seasons Engine v1.0 (Winter / New Year / Spring / Summer / Autumn)
-   Strict CSP safe (self + data:image/svg+xml), 3-tier GPU & GOST A11y ready
+   Living Seasons v2.0 — Masterpiece Procedural Ice, Snow, Frost & Botanicals
+   Zero inline styles, strict CSP safe, 3-tier GPU & GOST R 52872-2019 ready
    ========================================================================== */
 
-:root {
-  --season-snowcap-svg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20600%2020%22%20preserveAspectRatio%3D%22none%22%3E%20%3Cdefs%3E%20%3ClinearGradient%20id%3D%22sg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23ffffff%22%20stop-opacity%3D%220.98%22/%3E%20%3Cstop%20offset%3D%2260%25%22%20stop-color%3D%22%23eff6ff%22%20stop-opacity%3D%220.94%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%23bfdbfe%22%20stop-opacity%3D%220.76%22/%3E%20%3C/linearGradient%3E%20%3C/defs%3E%20%3Cpath%20fill%3D%22url(%23sg)%22%20d%3D%22M0,0%20L600,0%20L600,10%20C572,14%20548,6%20516,10%20C482,15%20456,18%20424,10%20C392,4%20366,14%20328,13%20C292,12%20268,6%20234,10%20C196,15%20170,18%20134,10%20C102,4%2074,13%2040,12%20C19,11%208,8%200,10%20Z%22/%3E%20%3Cpath%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.75%22%20d%3D%22M0,0%20L600,0%20L600,3.5%20C520,5%20430,2.5%20320,4.5%20C210,6%20110,2.5%200,4%20Z%22/%3E%20%3C/svg%3E");
-  --season-frost-svg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20180%20120%22%20fill%3D%22none%22%3E%20%3Cdefs%3E%20%3CradialGradient%20id%3D%22fm%22%20cx%3D%220%25%22%20cy%3D%220%25%22%20r%3D%2292%25%22%3E%20%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%23e0f2fe%22%20stop-opacity%3D%220.54%22/%3E%20%3Cstop%20offset%3D%2242%25%22%20stop-color%3D%22%23bae6fd%22%20stop-opacity%3D%220.22%22/%3E%20%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%2393c5fd%22%20stop-opacity%3D%220%22/%3E%20%3C/radialGradient%3E%20%3C/defs%3E%20%3Cpath%20d%3D%22M0,0%20L180,0%20L0,120%20Z%22%20fill%3D%22url(%23fm)%22/%3E%20%3Cg%20stroke%3D%22%23e0f2fe%22%20stroke-linecap%3D%22round%22%20opacity%3D%220.76%22%3E%20%3Cpath%20d%3D%22M3,3%20Q40,14%2088,7%20M22,9%20L34,2%20M44,10%20L58,3%20M64,9%20L76,17%20M32,12%20L42,24%22%20stroke-width%3D%221.15%22/%3E%20%3Cpath%20d%3D%22M3,3%20Q30,28%2058,50%20M18,18%20L34,19%20M28,27%20L25,41%20M39,35%20L53,36%20M45,40%20L42,53%22%20stroke-width%3D%221.1%22/%3E%20%3Cpath%20d%3D%22M3,3%20Q12,44%2010,92%20M8,24%20L21,32%20M10,42%20L25,52%20M10,59%20L21,67%20M9,74%20L18,82%22%20stroke-width%3D%221.15%22/%3E%20%3Cpath%20d%3D%22M5,5%20Q64,25%20118,13%20M86,18%20L98,10%20M96,16%20L106,24%22%20stroke-width%3D%220.8%22%20opacity%3D%220.65%22/%3E%20%3C/g%3E%20%3Cg%20fill%3D%22%23ffffff%22%20opacity%3D%220.88%22%3E%20%3Ccircle%20cx%3D%2218%22%20cy%3D%2210%22%20r%3D%221.3%22/%3E%20%3Ccircle%20cx%3D%2250%22%20cy%3D%2214%22%20r%3D%221.1%22/%3E%20%3Ccircle%20cx%3D%2228%22%20cy%3D%2234%22%20r%3D%221.2%22/%3E%20%3Ccircle%20cx%3D%2214%22%20cy%3D%2256%22%20r%3D%221%22/%3E%20%3Ccircle%20cx%3D%2274%22%20cy%3D%2211%22%20r%3D%220.9%22/%3E%20%3C/g%3E%20%3C/svg%3E");
-  --season-spring-svg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20180%20115%22%20fill%3D%22none%22%3E%20%3Cdefs%3E%20%3Cg%20id%3D%22fl%22%3E%20%3Cpath%20d%3D%22M0,-1%20C-3,-7%203,-7%200,-1%20M1,0%20C7,-3%207,3%201,0%20M1,1%20C6,6%201,8%200,2%20M-1,1%20C-6,6%20-1,8%200,2%20M-1,0%20C-7,-3%20-7,3%20-1,0%22%20fill%3D%22%23ffe4e6%22%20fill-opacity%3D%220.92%22%20stroke%3D%22%23fbcfe8%22%20stroke-width%3D%220.6%22/%3E%20%3Ccircle%20cx%3D%220%22%20cy%3D%220.4%22%20r%3D%222.1%22%20fill%3D%22%23fde047%22/%3E%20%3C/g%3E%20%3C/defs%3E%20%3Cpath%20d%3D%22M-4,10%20Q42,14%2092,34%20Q118,44%20142,36%20M36,16%20Q54,34%2062,56%20M74,27%20Q92,16%20110,12%22%20stroke%3D%22%23d6d3d1%22%20stroke-opacity%3D%220.56%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22/%3E%20%3Cpath%20d%3D%22M26,18%20C32,8%2044,7%2048,14%20C40,18%2032,20%2026,18%20Z%20M84,32%20C94,25%20104,29%20102,38%20C93,38%2087,36%2084,32%20Z%20M50,40%20C42,46%2042,56%2050,58%20C53,50%2053,45%2050,40%20Z%22%20fill%3D%22%2386efac%22%20fill-opacity%3D%220.68%22/%3E%20%3Cuse%20href%3D%22%23fl%22%20transform%3D%22translate(56,22)%20scale(1.15)%22/%3E%20%3Cuse%20href%3D%22%23fl%22%20transform%3D%22translate(106,15)%20scale(0.9)%22/%3E%20%3Cuse%20href%3D%22%23fl%22%20transform%3D%22translate(62,56)%20scale(0.84)%22/%3E%20%3Ccircle%20cx%3D%22136%22%20cy%3D%2236%22%20r%3D%222.8%22%20fill%3D%22%23fbcfe8%22%20fill-opacity%3D%220.88%22/%3E%20%3Ccircle%20cx%3D%2220%22%20cy%3D%2228%22%20r%3D%222.2%22%20fill%3D%22%23fff1f2%22%20fill-opacity%3D%220.84%22/%3E%20%3C/svg%3E");
-  --season-summer-svg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20180%20115%22%20fill%3D%22none%22%3E%20%3Cpath%20d%3D%22M-4,8%20Q46,16%20102,26%20Q128,31%20148,22%20M32,14%20Q48,36%2052,62%22%20stroke%3D%22%2386efac%22%20stroke-opacity%3D%220.54%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22/%3E%20%3Cpath%20d%3D%22M24,14%20C36,2%2056,5%2058,18%20C46,24%2031,21%2024,14%20Z%20M40,34%20C24,38%2022,54%2036,60%20C44,50%2045,42%2040,34%20Z%22%20fill%3D%22%234ade80%22%20fill-opacity%3D%220.5%22/%3E%20%3Cpath%20d%3D%22M62,21%20C76,8%2096,12%2096,26%20C84,32%2070,29%2062,21%20Z%20M52,52%20C64,46%2076,54%2072,68%20C61,68%2054,61%2052,52%20Z%22%20fill%3D%22%2386efac%22%20fill-opacity%3D%220.46%22/%3E%20%3Cpath%20d%3D%22M104,24%20C118,12%20134,16%20132,28%20C122,33%20111,30%20104,24%20Z%22%20fill%3D%22%23bbf7d0%22%20fill-opacity%3D%220.46%22/%3E%20%3Ccircle%20cx%3D%2278%22%20cy%3D%2218%22%20r%3D%222.1%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.74%22/%3E%20%3Ccircle%20cx%3D%2240%22%20cy%3D%2212%22%20r%3D%221.8%22%20fill%3D%22%23fef08a%22%20fill-opacity%3D%220.78%22/%3E%20%3C/svg%3E");
-  --season-dew-svg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20600%2018%22%20fill%3D%22none%22%3E%20%3Cellipse%20cx%3D%2248%22%20cy%3D%227%22%20rx%3D%224.5%22%20ry%3D%223.1%22%20fill%3D%22%23e0f2fe%22%20fill-opacity%3D%220.56%22/%3E%20%3Ccircle%20cx%3D%2246.4%22%20cy%3D%225.8%22%20r%3D%221.2%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.95%22/%3E%20%3Cellipse%20cx%3D%22144%22%20cy%3D%226%22%20rx%3D%223.4%22%20ry%3D%222.4%22%20fill%3D%22%23e0f2fe%22%20fill-opacity%3D%220.52%22/%3E%20%3Ccircle%20cx%3D%22142.8%22%20cy%3D%225%22%20r%3D%220.9%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.9%22/%3E%20%3Cellipse%20cx%3D%22268%22%20cy%3D%227.5%22%20rx%3D%224.8%22%20ry%3D%223.2%22%20fill%3D%22%23e0f2fe%22%20fill-opacity%3D%220.54%22/%3E%20%3Ccircle%20cx%3D%22266.3%22%20cy%3D%226.2%22%20r%3D%221.3%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.95%22/%3E%20%3Cellipse%20cx%3D%22388%22%20cy%3D%226%22%20rx%3D%223.6%22%20ry%3D%222.5%22%20fill%3D%22%23fef9c3%22%20fill-opacity%3D%220.55%22/%3E%20%3Ccircle%20cx%3D%22386.8%22%20cy%3D%225%22%20r%3D%221%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.92%22/%3E%20%3Cellipse%20cx%3D%22502%22%20cy%3D%227.5%22%20rx%3D%224.5%22%20ry%3D%223%22%20fill%3D%22%23e0f2fe%22%20fill-opacity%3D%220.56%22/%3E%20%3Ccircle%20cx%3D%22500.4%22%20cy%3D%226.2%22%20r%3D%221.2%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.95%22/%3E%20%3C/svg%3E");
-  --season-autumn-svg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http://www.w3.org/2000/svg%22%20viewBox%3D%220%200%20180%20115%22%20fill%3D%22none%22%3E%20%3Cpath%20d%3D%22M-4,10%20Q44,18%2096,26%22%20stroke%3D%22%23d97706%22%20stroke-opacity%3D%220.48%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22/%3E%20%3Cpath%20d%3D%22M22,12%20L34,4%20L38,14%20L50,12%20L42,22%20L48,30%20L34,27%20L28,36%20L26,24%20L14,22%20Z%22%20fill%3D%22%23f59e0b%22%20fill-opacity%3D%220.74%22/%3E%20%3Cpath%20d%3D%22M68,14%20L80,8%20L83,18%20L95,18%20L86,27%20L91,36%20L78,32%20L71,40%20L70,28%20L59,25%20Z%22%20fill%3D%22%23ea580c%22%20fill-opacity%3D%220.64%22/%3E%20%3Cpath%20d%3D%22M18,40%20C30,34%2042,42%2038,56%20C26,56%2019,50%2018,40%20Z%22%20fill%3D%22%23fbbf24%22%20fill-opacity%3D%220.68%22/%3E%20%3Cpath%20d%3D%22M104,20%20C116,14%20128,20%20124,32%20C113,34%20106,28%20104,20%20Z%22%20fill%3D%22%23fde047%22%20fill-opacity%3D%220.58%22/%3E%20%3Cpath%20d%3D%22M44,44%20C56,42%2064,52%2056,64%20C46,61%2042,53%2044,44%20Z%22%20fill%3D%22%23dc2626%22%20fill-opacity%3D%220.54%22/%3E%20%3C/svg%3E");
-  --season-accent-glow: rgba(147, 197, 253, 0.24);
+/* Keep Hero content cleanly sandwiched between back-plane & front-plane cinema canvases */
+.hero-section .hero-grid {
+  position: relative;
+  z-index: 2;
 }
 
-/* Hero seasonal atmosphere canvas (replaces default light canvas when active) */
 .season-hero-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: -2;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 420ms ease;
+  transition: opacity 480ms ease;
+}
+
+.season-hero-canvas--back {
+  z-index: 1;
+}
+
+.season-hero-canvas--front {
+  z-index: 5;
 }
 
 html[data-gfx-tier="high"][data-season-canvas="active"] .season-hero-canvas {
@@ -34,249 +36,184 @@ html[data-gfx-tier="high"][data-season-canvas="active"] #hero-light-canvas {
 }
 
 html:not([data-gfx-tier="high"]) .season-hero-canvas,
-html:not([data-gfx-tier="high"]) .season-board-canvas {
+html:not([data-gfx-tier="high"]) .season-glint-canvas {
   display: none;
 }
 
-/* Interactive particle canvas on chalkboard */
-.season-board-canvas {
+/* ==========================================================================
+   Procedural Surface Canvases (Chalkboard, Flagship Bento, Stats, Open Line)
+   Static cached art layer (high + balanced) + dynamic glint/shake layer (high)
+   ========================================================================== */
+
+.season-surface-canvas,
+.season-glint-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  border-radius: inherit;
   pointer-events: none;
+  user-select: none;
+}
+
+.season-surface-canvas {
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+
+html:not([data-gfx-tier="lite"]) .season-surface-canvas.is-ready {
+  opacity: 1;
+}
+
+.season-glint-canvas {
   z-index: 5;
 }
 
+/* Ensure card content remains cleanly readable above atmospheric edges */
+.chalkboard-card .chalkboard-topbar,
+.chalkboard-card .chalkboard-stage,
+.chalkboard-card .chalkboard-tray {
+  position: relative;
+  z-index: 2;
+}
+
+.stats-banner .stat-item,
+.cta-card .cta-eyebrow,
+.cta-card .cta-title,
+.cta-card .cta-text,
+.cta-card .cta-reasons-grid,
+.cta-card .cta-bottom-action {
+  position: relative;
+  z-index: 2;
+}
+
+/* Luminous outer snow-crest / frost-rim highlights on focal dark blocks */
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .chalkboard-card,
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .stats-banner,
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .cta-card,
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .facts-grid > .fact-card:first-child {
+  border-color: rgba(186, 230, 253, 0.44);
+  box-shadow:
+    0 -2px 0 rgba(255, 255, 255, 0.88),
+    0 -6px 18px -4px rgba(147, 197, 253, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    var(--shadow-lg);
+}
+
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .chalkboard-card,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .stats-banner,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .cta-card,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .facts-grid > .fact-card:first-child {
+  border-color: rgba(253, 224, 71, 0.42);
+  box-shadow:
+    0 -2px 0 rgba(255, 255, 255, 0.92),
+    0 -6px 20px -4px rgba(251, 191, 36, 0.36),
+    inset 0 1px 0 rgba(254, 240, 138, 0.36),
+    var(--shadow-lg);
+}
+
+html[data-season="spring"]:not([data-gfx-tier="lite"]) .chalkboard-card,
+html[data-season="spring"]:not([data-gfx-tier="lite"]) .stats-banner,
+html[data-season="spring"]:not([data-gfx-tier="lite"]) .cta-card {
+  border-color: rgba(251, 207, 232, 0.36);
+}
+
+html[data-season="summer"]:not([data-gfx-tier="lite"]) .chalkboard-card,
+html[data-season="summer"]:not([data-gfx-tier="lite"]) .stats-banner,
+html[data-season="summer"]:not([data-gfx-tier="lite"]) .cta-card {
+  border-color: rgba(134, 239, 172, 0.34);
+}
+
+html[data-season="autumn"]:not([data-gfx-tier="lite"]) .chalkboard-card,
+html[data-season="autumn"]:not([data-gfx-tier="lite"]) .stats-banner,
+html[data-season="autumn"]:not([data-gfx-tier="lite"]) .cta-card {
+  border-color: rgba(251, 191, 36, 0.38);
+}
+
+/* Subtle frost-rim reflection on Liquid Glass widget in Winter / New Year */
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .live-widget,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .live-widget {
+  border-top-color: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 -2px 0 rgba(255, 255, 255, 0.9),
+    0 -5px 16px -4px rgba(147, 197, 253, 0.36),
+    var(--glass-rim-double),
+    var(--shadow-lg);
+}
+
 /* ==========================================================================
-   Seasonal Hero ambient palettes (subtle, WCAG AA contrast preserved)
+   Seasonal Hero Atmosphere Grading (preserves WCAG AA text legibility)
    ========================================================================== */
 
 html[data-season="winter"]:not([data-gfx-tier="lite"]) .hero-section {
   background:
-    radial-gradient(circle at 14% 16%, rgba(147, 197, 253, 0.22) 0%, transparent 48%),
-    radial-gradient(circle at 86% 80%, rgba(186, 230, 253, 0.22) 0%, transparent 46%),
-    linear-gradient(135deg, #eef6ff 0%, #f4f7fc 58%, #e0f2fe 100%);
+    radial-gradient(circle at 14% 16%, rgba(125, 211, 252, 0.24) 0%, transparent 48%),
+    radial-gradient(circle at 86% 78%, rgba(147, 197, 253, 0.28) 0%, transparent 46%),
+    linear-gradient(135deg, #e8f2ff 0%, #f1f6fc 56%, #dbeafe 100%);
+}
+
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .hero-scrim {
+  background:
+    radial-gradient(circle at 18% 28%, rgba(248, 252, 255, 0.72) 0%, transparent 54%),
+    linear-gradient(
+      102deg,
+      rgba(236, 245, 255, 0.92) 0%,
+      rgba(238, 246, 255, 0.82) 42%,
+      rgba(219, 234, 254, 0.28) 72%,
+      rgba(15, 23, 42, 0.14) 100%
+    );
 }
 
 html[data-season="newyear"]:not([data-gfx-tier="lite"]) .hero-section {
   background:
-    radial-gradient(circle at 12% 14%, rgba(59, 130, 246, 0.16) 0%, transparent 46%),
-    radial-gradient(circle at 84% 20%, rgba(251, 191, 36, 0.18) 0%, transparent 48%),
-    linear-gradient(135deg, #eef4ff 0%, #f4f6fb 56%, #fef3c7 100%);
+    radial-gradient(circle at 14% 14%, rgba(59, 130, 246, 0.18) 0%, transparent 46%),
+    radial-gradient(circle at 84% 20%, rgba(251, 191, 36, 0.22) 0%, transparent 48%),
+    linear-gradient(135deg, #e9f1ff 0%, #f2f5fc 55%, #fef3c7 100%);
+}
+
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .hero-scrim {
+  background:
+    radial-gradient(circle at 18% 28%, rgba(255, 253, 246, 0.7) 0%, transparent 54%),
+    linear-gradient(
+      102deg,
+      rgba(238, 244, 255, 0.92) 0%,
+      rgba(241, 245, 255, 0.82) 42%,
+      rgba(254, 243, 199, 0.26) 72%,
+      rgba(11, 18, 36, 0.16) 100%
+    );
 }
 
 html[data-season="spring"]:not([data-gfx-tier="lite"]) .hero-section {
   background:
-    radial-gradient(circle at 14% 18%, rgba(251, 207, 232, 0.26) 0%, transparent 46%),
-    radial-gradient(circle at 86% 78%, rgba(187, 247, 208, 0.22) 0%, transparent 48%),
-    linear-gradient(135deg, #fff5f8 0%, #f4f7fb 58%, #f0fdf4 100%);
+    radial-gradient(circle at 14% 18%, rgba(251, 207, 232, 0.3) 0%, transparent 48%),
+    radial-gradient(circle at 86% 78%, rgba(187, 247, 208, 0.24) 0%, transparent 48%),
+    linear-gradient(135deg, #fff4f8 0%, #f4f7fb 58%, #ecfdf5 100%);
 }
 
 html[data-season="summer"]:not([data-gfx-tier="lite"]) .hero-section {
   background:
-    radial-gradient(circle at 82% 14%, rgba(253, 224, 71, 0.24) 0%, transparent 48%),
-    radial-gradient(circle at 16% 82%, rgba(134, 239, 172, 0.16) 0%, transparent 48%),
+    radial-gradient(circle at 82% 14%, rgba(253, 224, 71, 0.28) 0%, transparent 48%),
+    radial-gradient(circle at 16% 82%, rgba(134, 239, 172, 0.18) 0%, transparent 48%),
     linear-gradient(135deg, #fefce8 0%, #f4f7fb 56%, #ecfdf5 100%);
 }
 
 html[data-season="summer"][data-season-time="evening"]:not([data-gfx-tier="lite"]) .hero-section {
   background:
-    radial-gradient(circle at 78% 18%, rgba(251, 191, 36, 0.22) 0%, transparent 50%),
-    radial-gradient(circle at 18% 24%, rgba(99, 102, 241, 0.16) 0%, transparent 48%),
+    radial-gradient(circle at 78% 18%, rgba(251, 191, 36, 0.24) 0%, transparent 50%),
+    radial-gradient(circle at 18% 24%, rgba(99, 102, 241, 0.18) 0%, transparent 48%),
     linear-gradient(135deg, #eef2ff 0%, #f4f6fb 60%, #fef3c7 100%);
 }
 
 html[data-season="autumn"]:not([data-gfx-tier="lite"]) .hero-section {
   background:
-    radial-gradient(circle at 16% 18%, rgba(253, 186, 116, 0.24) 0%, transparent 48%),
-    radial-gradient(circle at 86% 82%, rgba(254, 215, 170, 0.28) 0%, transparent 48%),
-    linear-gradient(135deg, #fffbeb 0%, #f6f5f2 58%, #ffedd5 100%);
+    radial-gradient(circle at 16% 18%, rgba(253, 186, 116, 0.28) 0%, transparent 48%),
+    radial-gradient(circle at 86% 82%, rgba(254, 215, 170, 0.3) 0%, transparent 48%),
+    linear-gradient(135deg, #fffbeb 0%, #f6f4ef 58%, #ffedd5 100%);
 }
 
 /* ==========================================================================
-   Focal Dark Surfaces: Chalkboard, Stats Banner, Open Line CTA
-   ========================================================================== */
-
-.season-top-edge,
-.season-corner {
-  position: absolute;
-  pointer-events: none;
-  user-select: none;
-  z-index: 4;
-}
-
-/* Top edge: sculpted snowcap (winter/newyear) or optical dew (summer) */
-.season-top-edge {
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 0;
-  opacity: 0;
-  border-top-left-radius: inherit;
-  border-top-right-radius: inherit;
-}
-
-html[data-season="winter"]:not([data-gfx-tier="lite"]) .season-top-edge,
-html[data-season="newyear"]:not([data-gfx-tier="lite"]) .season-top-edge {
-  height: 12px;
-  opacity: 0.96;
-  background-image: var(--season-snowcap-svg);
-  background-repeat: repeat-x;
-  background-size: 460px 12px;
-  background-position: top center;
-  filter: drop-shadow(0 2px 6px rgba(186, 230, 253, 0.42));
-}
-
-html[data-season="winter"]:not([data-gfx-tier="lite"]) .chalkboard-card .season-top-edge,
-html[data-season="newyear"]:not([data-gfx-tier="lite"]) .chalkboard-card .season-top-edge {
-  height: 10px;
-  background-size: 360px 10px;
-}
-
-html[data-season="summer"]:not([data-gfx-tier="lite"]) .season-top-edge {
-  height: 14px;
-  opacity: 0.92;
-  background-image: var(--season-dew-svg);
-  background-repeat: repeat-x;
-  background-size: 520px 14px;
-  background-position: top center;
-}
-
-html[data-season="spring"]:not([data-gfx-tier="lite"]) .season-top-edge {
-  height: 2px;
-  opacity: 0.78;
-  background: linear-gradient(90deg, transparent 5%, rgba(251, 207, 232, 0.85) 35%, rgba(254, 240, 138, 0.8) 55%, rgba(134, 239, 172, 0.75) 80%, transparent 95%);
-}
-
-html[data-season="autumn"]:not([data-gfx-tier="lite"]) .season-top-edge {
-  height: 2px;
-  opacity: 0.82;
-  background: linear-gradient(90deg, transparent 5%, rgba(251, 191, 36, 0.9) 32%, rgba(234, 88, 12, 0.78) 65%, transparent 95%);
-}
-
-/* Corner ornaments (crystalline frost, blossoms, foliage, autumn leaves) */
-.season-corner {
-  width: 148px;
-  height: 98px;
-  background-repeat: no-repeat;
-  background-size: contain;
-  opacity: 0;
-  transition: opacity 420ms ease, transform 420ms var(--ease-cinema, ease);
-}
-
-.chalkboard-card .season-corner {
-  width: 118px;
-  height: 78px;
-}
-
-.season-corner--tl {
-  top: 0;
-  left: 0;
-  background-position: top left;
-}
-
-.season-corner--tr {
-  top: 0;
-  right: 0;
-  background-position: top left;
-  transform: scaleX(-1);
-}
-
-.season-corner--bl {
-  bottom: 0;
-  left: 0;
-  background-position: top left;
-  transform: scaleY(-1);
-  display: none;
-}
-
-.season-corner--br {
-  bottom: 0;
-  right: 0;
-  background-position: top left;
-  transform: scale(-1, -1);
-  display: none;
-}
-
-/* Winter & New Year: crystalline frost in all 4 corners + subtle ice rim */
-html[data-season="winter"]:not([data-gfx-tier="lite"]) .season-corner,
-html[data-season="newyear"]:not([data-gfx-tier="lite"]) .season-corner {
-  background-image: var(--season-frost-svg);
-  opacity: 0.86;
-}
-
-html[data-season="winter"]:not([data-gfx-tier="lite"]) .season-corner--bl,
-html[data-season="winter"]:not([data-gfx-tier="lite"]) .season-corner--br,
-html[data-season="newyear"]:not([data-gfx-tier="lite"]) .season-corner--bl,
-html[data-season="newyear"]:not([data-gfx-tier="lite"]) .season-corner--br {
-  display: block;
-  opacity: 0.68;
-}
-
-html[data-season="winter"]:not([data-gfx-tier="lite"]) .chalkboard-card,
-html[data-season="winter"]:not([data-gfx-tier="lite"]) .stats-banner,
-html[data-season="winter"]:not([data-gfx-tier="lite"]) .cta-card {
-  border-color: rgba(186, 230, 253, 0.34);
-}
-
-html[data-season="newyear"]:not([data-gfx-tier="lite"]) .chalkboard-card,
-html[data-season="newyear"]:not([data-gfx-tier="lite"]) .stats-banner,
-html[data-season="newyear"]:not([data-gfx-tier="lite"]) .cta-card {
-  border-color: rgba(253, 224, 71, 0.36);
-}
-
-/* Spring: blossom sprays in top corners */
-html[data-season="spring"]:not([data-gfx-tier="lite"]) .season-corner--tl,
-html[data-season="spring"]:not([data-gfx-tier="lite"]) .season-corner--tr {
-  background-image: var(--season-spring-svg);
-  opacity: 0.92;
-}
-
-/* Summer: fresh birch/linden sprigs in top corners */
-html[data-season="summer"]:not([data-gfx-tier="lite"]) .season-corner--tl,
-html[data-season="summer"]:not([data-gfx-tier="lite"]) .season-corner--tr {
-  background-image: var(--season-summer-svg);
-  opacity: 0.82;
-}
-
-/* Autumn: maple & birch golden leaves in top corners */
-html[data-season="autumn"]:not([data-gfx-tier="lite"]) .season-corner--tl,
-html[data-season="autumn"]:not([data-gfx-tier="lite"]) .season-corner--tr {
-  background-image: var(--season-autumn-svg);
-  opacity: 0.9;
-}
-
-/* Subtle frost shimmer on chalkboard hover in high tier */
-@media (hover: hover) and (pointer: fine) {
-  html[data-gfx-tier="high"][data-season="winter"] .chalkboard-card:hover .season-top-edge,
-  html[data-gfx-tier="high"][data-season="newyear"] .chalkboard-card:hover .season-top-edge {
-    filter: drop-shadow(0 3px 9px rgba(186, 230, 253, 0.62));
-  }
-
-  html[data-gfx-tier="high"][data-season="spring"] .chalkboard-card:hover .season-corner--tl {
-    transform: rotate(-1.5deg);
-  }
-
-  html[data-gfx-tier="high"][data-season="spring"] .chalkboard-card:hover .season-corner--tr {
-    transform: scaleX(-1) rotate(-1.5deg);
-  }
-}
-
-/* Balanced tier: keep SVG ornaments light without filter drop-shadows */
-html[data-gfx-tier="balanced"] .season-top-edge {
-  filter: none;
-}
-
-html[data-gfx-tier="balanced"] .season-corner {
-  width: 108px;
-  height: 72px;
-  opacity: 0.72;
-}
-
-/* ==========================================================================
-   New Year Interactive Pendulum Garland (Dec 20 – Jan 10 only)
-   Suspended cleanly under .site-header, zero nav obstruction
+   New Year Cinema Garland (Dec 20 – Jan 10): Pine Wire + Filament Bulbs
    ========================================================================== */
 
 html[data-season="newyear"]:not([data-gfx-tier="lite"]) .site-header {
@@ -288,7 +225,7 @@ html[data-season="newyear"]:not([data-gfx-tier="lite"]) .site-header {
   left: 0;
   right: 0;
   top: calc(100% - 2px);
-  height: 40px;
+  height: 46px;
   pointer-events: none;
   z-index: 6;
   overflow: visible;
@@ -297,7 +234,7 @@ html[data-season="newyear"]:not([data-gfx-tier="lite"]) .site-header {
 }
 
 .site-header.is-scrolled .season-garland {
-  transform: scaleY(0.84);
+  transform: scaleY(0.86);
 }
 
 .garland-cord-svg {
@@ -305,15 +242,32 @@ html[data-season="newyear"]:not([data-gfx-tier="lite"]) .site-header {
   top: 0;
   left: 0;
   width: 100%;
-  height: 22px;
+  height: 26px;
   display: block;
   pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(6, 12, 29, 0.22));
+}
+
+.garland-cord-pine {
+  fill: none;
+  stroke: rgba(20, 83, 45, 0.72);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 2 5;
 }
 
 .garland-cord-path {
   fill: none;
-  stroke: rgba(15, 23, 42, 0.56);
-  stroke-width: 1.8;
+  stroke: rgba(15, 23, 42, 0.72);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+
+.garland-cord-frost {
+  fill: none;
+  stroke: rgba(224, 242, 254, 0.55);
+  stroke-width: 1.1;
+  stroke-dasharray: 6 14;
   stroke-linecap: round;
 }
 
@@ -328,9 +282,9 @@ html[data-season="newyear"]:not([data-gfx-tier="lite"]) .site-header {
   position: absolute;
   top: var(--bulb-y, 8px);
   left: var(--bulb-x, 50%);
-  width: 24px;
-  height: 30px;
-  margin-left: -12px;
+  width: 26px;
+  height: 36px;
+  margin-left: -13px;
   transform-origin: 50% 0%;
   transform: rotate(var(--bulb-angle, 0deg));
   pointer-events: none;
@@ -347,71 +301,117 @@ html[data-season="newyear"]:not([data-gfx-tier="lite"]) .site-header {
 }
 
 .garland-socket {
-  width: 6px;
-  height: 5px;
+  width: 7px;
+  height: 6px;
   border-radius: 2px 2px 1px 1px;
-  background: linear-gradient(180deg, #334155 0%, #0f172a 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: linear-gradient(180deg, #475569 0%, #0f172a 100%);
+  border-bottom: 1px solid rgba(251, 191, 36, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   flex-shrink: 0;
 }
 
 .garland-glass {
   position: relative;
-  width: 10px;
-  height: 14px;
+  width: 12px;
+  height: 17px;
   margin-top: -1px;
-  border-radius: 50% 50% 54% 54% / 42% 42% 58% 58%;
-  background: radial-gradient(circle at 36% 32%, #ffffff 0%, var(--bulb-color, #fde047) 58%, var(--bulb-deep, #f59e0b) 100%);
+  border-radius: 48% 48% 52% 52% / 36% 36% 64% 64%;
+  background:
+    radial-gradient(circle at 38% 34%, #ffffff 0%, var(--bulb-core, #fef9c3) 34%, var(--bulb-color, #fde047) 64%, var(--bulb-deep, #d97706) 100%);
   box-shadow:
-    0 0 calc(9px + var(--bulb-boost, 0) * 10px) var(--bulb-glow, rgba(253, 224, 71, 0.85)),
-    0 0 calc(20px + var(--bulb-boost, 0) * 14px) var(--bulb-halo, rgba(251, 191, 36, 0.44)),
-    inset 0 1px 2px rgba(255, 255, 255, 0.9);
-  opacity: calc(0.84 + var(--bulb-boost, 0) * 0.16);
+    0 0 calc(8px + var(--bulb-boost, 0) * 12px) var(--bulb-glow, rgba(253, 224, 71, 0.92)),
+    0 0 calc(22px + var(--bulb-boost, 0) * 18px) var(--bulb-halo, rgba(251, 191, 36, 0.48)),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.16);
+  opacity: calc(0.88 + var(--bulb-boost, 0) * 0.12);
+}
+
+/* Glowing filament inside glass bulb */
+.garland-glass::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 3px;
+  height: 7px;
+  margin-left: -1.5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 5px #ffffff;
+}
+
+/* Crisp glass reflection crescent */
+.garland-glass::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 2px;
+  width: 3px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72);
+  transform: rotate(14deg);
 }
 
 html[data-gfx-tier="high"] .garland-glass {
-  animation: garlandTwinkle 3.8s ease-in-out infinite alternate;
+  animation: garlandBreathing 3.4s ease-in-out infinite alternate;
   animation-delay: var(--bulb-delay, 0s);
 }
 
 html[data-gfx-tier="balanced"] .garland-glass {
   animation: none;
-  box-shadow: 0 0 8px var(--bulb-glow, rgba(253, 224, 71, 0.65));
+  box-shadow: 0 0 8px var(--bulb-glow, rgba(253, 224, 71, 0.72));
 }
 
 .garland-bulb-wrap[data-tone="gold"] {
-  --bulb-color: #fef08a;
-  --bulb-deep: #f59e0b;
-  --bulb-glow: rgba(253, 224, 71, 0.9);
-  --bulb-halo: rgba(251, 191, 36, 0.45);
+  --bulb-core: #fffbeb;
+  --bulb-color: #fde047;
+  --bulb-deep: #d97706;
+  --bulb-glow: rgba(253, 224, 71, 0.94);
+  --bulb-halo: rgba(251, 191, 36, 0.5);
 }
 
 .garland-bulb-wrap[data-tone="ice"] {
-  --bulb-color: #bae6fd;
-  --bulb-deep: #3b82f6;
-  --bulb-glow: rgba(96, 165, 250, 0.88);
-  --bulb-halo: rgba(59, 130, 246, 0.42);
+  --bulb-core: #f0f9ff;
+  --bulb-color: #7dd3fc;
+  --bulb-deep: #2563eb;
+  --bulb-glow: rgba(125, 211, 252, 0.92);
+  --bulb-halo: rgba(59, 130, 246, 0.46);
 }
 
 .garland-bulb-wrap[data-tone="emerald"] {
-  --bulb-color: #a7f3d0;
-  --bulb-deep: #10b981;
-  --bulb-glow: rgba(52, 211, 153, 0.88);
-  --bulb-halo: rgba(16, 185, 129, 0.42);
+  --bulb-core: #ecfdf5;
+  --bulb-color: #6ee7b7;
+  --bulb-deep: #059669;
+  --bulb-glow: rgba(52, 211, 153, 0.9);
+  --bulb-halo: rgba(16, 185, 129, 0.45);
 }
 
 .garland-bulb-wrap[data-tone="ruby"] {
-  --bulb-color: #fecdd3;
-  --bulb-deep: #f43f5e;
-  --bulb-glow: rgba(251, 113, 133, 0.88);
-  --bulb-halo: rgba(244, 63, 94, 0.42);
+  --bulb-core: #fff1f2;
+  --bulb-color: #fda4af;
+  --bulb-deep: #e11d48;
+  --bulb-glow: rgba(251, 113, 133, 0.92);
+  --bulb-halo: rgba(244, 63, 94, 0.46);
 }
 
 .garland-bulb-wrap[data-tone="pearl"] {
-  --bulb-color: #ffffff;
-  --bulb-deep: #fed7aa;
-  --bulb-glow: rgba(255, 247, 237, 0.92);
-  --bulb-halo: rgba(253, 186, 116, 0.44);
+  --bulb-core: #ffffff;
+  --bulb-color: #ffedd5;
+  --bulb-deep: #f59e0b;
+  --bulb-glow: rgba(255, 247, 237, 0.95);
+  --bulb-halo: rgba(253, 186, 116, 0.48);
+}
+
+.garland-spark-canvas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  width: 100%;
+  height: 110px;
+  pointer-events: none;
+  z-index: 7;
 }
 
 body.modal-open .season-garland {
@@ -419,14 +419,14 @@ body.modal-open .season-garland {
   pointer-events: none;
 }
 
-@keyframes garlandTwinkle {
-  0% { filter: brightness(0.92); }
-  50% { filter: brightness(1.16); }
-  100% { filter: brightness(0.98); }
+@keyframes garlandBreathing {
+  0% { filter: brightness(0.9); }
+  50% { filter: brightness(1.18); }
+  100% { filter: brightness(0.96); }
 }
 
 /* ==========================================================================
-   Discreet Preview Switcher (rendered ONLY when ?season=... is in URL)
+   Discreet Preview Bar (rendered ONLY when ?season=... is in URL)
    ========================================================================== */
 
 .season-preview-bar {
@@ -441,9 +441,9 @@ body.modal-open .season-garland {
   max-width: calc(100vw - 88px);
   padding: 5px 7px;
   border-radius: var(--radius-pill, 999px);
-  background: rgba(6, 12, 29, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 12px 28px -8px rgba(6, 12, 29, 0.48);
+  background: rgba(6, 12, 29, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 14px 32px -8px rgba(6, 12, 29, 0.52);
   color: #f8fafc;
   font-size: 0.74rem;
 }
@@ -473,13 +473,9 @@ body.modal-open .season-garland {
   }
 }
 
-/* ==========================================================================
-   Responsive tuning for compact screens
-   ========================================================================== */
-
 @media (max-width: 768px) {
   .season-garland {
-    height: 30px;
+    height: 34px;
   }
 
   .garland-bulb-wrap:nth-child(even) {
@@ -487,13 +483,8 @@ body.modal-open .season-garland {
   }
 
   .garland-glass {
-    width: 8px;
-    height: 11px;
-  }
-
-  .season-corner {
-    width: 96px;
-    height: 64px;
+    width: 9px;
+    height: 13px;
   }
 
   body.has-quick-dock .season-preview-bar {
@@ -506,14 +497,12 @@ body.modal-open .season-garland {
    ========================================================================== */
 
 html[data-gfx-tier="lite"] .season-hero-canvas,
-html[data-gfx-tier="lite"] .season-board-canvas,
-html[data-gfx-tier="lite"] .season-top-edge,
-html[data-gfx-tier="lite"] .season-corner,
+html[data-gfx-tier="lite"] .season-surface-canvas,
+html[data-gfx-tier="lite"] .season-glint-canvas,
 html[data-gfx-tier="lite"] .season-garland,
 body.visually-impaired .season-hero-canvas,
-body.visually-impaired .season-board-canvas,
-body.visually-impaired .season-top-edge,
-body.visually-impaired .season-corner,
+body.visually-impaired .season-surface-canvas,
+body.visually-impaired .season-glint-canvas,
 body.visually-impaired .season-garland,
 body.visually-impaired .season-preview-bar {
   display: none !important;
@@ -522,13 +511,13 @@ body.visually-impaired .season-preview-bar {
 
 @media (prefers-reduced-motion: reduce) {
   .season-hero-canvas,
-  .season-board-canvas {
+  .season-glint-canvas,
+  .garland-spark-canvas {
     display: none !important;
   }
 
   .garland-glass,
-  .garland-bulb-wrap,
-  .season-corner {
+  .garland-bulb-wrap {
     animation: none !important;
     transition: none !important;
   }
@@ -536,9 +525,8 @@ body.visually-impaired .season-preview-bar {
 
 @media print {
   .season-hero-canvas,
-  .season-board-canvas,
-  .season-top-edge,
-  .season-corner,
+  .season-surface-canvas,
+  .season-glint-canvas,
   .season-garland,
   .season-preview-bar {
     display: none !important;
