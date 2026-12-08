@@ -1,6 +1,7 @@
 /* ==========================================================================
-   Living Seasons v3.0 — Glacial Relief, Volumetric Pine & Additive Optics
-   Zero inline styles, strict CSP safe, 3-tier GPU & GOST R 52872-2019 ready
+   Living Seasons v4.0 — Photorealistic Pine, Top-Edge Snowcaps, Window Frost,
+   Footer Holiday Gifts & Full Tablet/Mobile Responsive Architecture
+   Strict CSP safe, zero inline styles, 3-tier GPU & GOST R 52872-2019 ready
    ========================================================================== */
 
 .hero-section .hero-grid {
@@ -40,9 +41,43 @@ html:not([data-gfx-tier="high"]) .season-glint-canvas {
 }
 
 /* ==========================================================================
-   Procedural Surface Canvases (Chalkboard, Flagship Bento, Stats, Open Line)
+   Strict Z-Index Layering: Frost & Trees STRICTLY BEHIND Text, Snowcap ON TOP
    ========================================================================== */
 
+/* Allow snowdrifts & icicles to sit ABOVE the top border of focal cards */
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .chalkboard-card,
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .stats-banner,
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .cta-card,
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .facts-grid > .fact-card:first-child,
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .live-widget,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .chalkboard-card,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .stats-banner,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .cta-card,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .facts-grid > .fact-card:first-child,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .live-widget {
+  overflow: visible;
+}
+
+/* Contain aurora pseudo-element cleanly inside border-radius when overflow is visible */
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .stats-banner::before,
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .cta-card::before,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .stats-banner::before,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .cta-card::before {
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* Keep ALL real card content & interactive buttons strictly ABOVE frost/trees */
+.chalkboard-card > :not(.season-surface-canvas):not(.season-cap-canvas):not(.season-glint-canvas):not(.film-grain-layer):not(.holo-sheen),
+.stats-banner > :not(.season-surface-canvas):not(.season-cap-canvas):not(.season-glint-canvas):not(.film-grain-layer):not(.holo-sheen),
+.cta-card > :not(.season-surface-canvas):not(.season-cap-canvas):not(.season-glint-canvas):not(.film-grain-layer):not(.holo-sheen),
+.facts-grid > .fact-card:first-child > :not(.season-surface-canvas):not(.season-cap-canvas):not(.season-glint-canvas):not(.film-grain-layer):not(.holo-sheen),
+.live-widget > :not(.season-surface-canvas):not(.season-cap-canvas):not(.season-glint-canvas):not(.film-grain-layer):not(.holo-sheen) {
+  position: relative;
+  z-index: 3;
+}
+
+/* Interior corner frost & background tree canvases sit BEHIND text (z-index: 1) */
 .season-surface-canvas,
 .season-glint-canvas {
   position: absolute;
@@ -55,7 +90,7 @@ html:not([data-gfx-tier="high"]) .season-glint-canvas {
 }
 
 .season-surface-canvas {
-  z-index: 4;
+  z-index: 1;
   opacity: 0;
   transition: opacity 420ms ease;
 }
@@ -64,42 +99,57 @@ html:not([data-gfx-tier="high"]) .season-glint-canvas {
   z-index: 1;
 }
 
-html:not([data-gfx-tier="lite"]) .season-surface-canvas.is-ready {
+html:not([data-gfx-tier="lite"]) .season-surface-canvas.is-ready,
+html:not([data-gfx-tier="lite"]) .season-cap-canvas.is-ready,
+html:not([data-gfx-tier="lite"]) .season-footer-canvas.is-ready {
   opacity: 1;
 }
 
+/* Glint canvas sits behind interactive text/controls except outer snowcap sparkles */
 .season-glint-canvas {
-  z-index: 5;
-}
-
-/* Keep card content cleanly above background trees and legible over edge frost */
-.chalkboard-card .chalkboard-topbar,
-.chalkboard-card .chalkboard-stage,
-.chalkboard-card .chalkboard-tray {
-  position: relative;
   z-index: 2;
 }
 
-.stats-banner .stat-item,
-.cta-card .cta-eyebrow,
-.cta-card .cta-title,
-.cta-card .cta-text,
-.cta-card .cta-reasons-grid,
-.cta-card .cta-bottom-action {
-  position: relative;
-  z-index: 2;
+/* Exterior Top-Edge Snowdrift + Icicles + Rim Garland Canvas (sits ON the upper border!) */
+.season-cap-canvas {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: -15px;
+  width: calc(100% - 8px);
+  height: 44px;
+  z-index: 6;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 420ms ease;
 }
 
-/* Sculpted frosty outer rim on focal dark surfaces */
+.season-cap-canvas--compact {
+  top: -12px;
+  height: 36px;
+}
+
+/* Subtle extra top spacing on chalkboard so rim icicles/lights stay 100% clear of pills */
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .chalkboard-card,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .chalkboard-card {
+  margin-top: 14px;
+}
+
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .live-widget,
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .live-widget {
+  margin-top: 10px;
+}
+
+/* Luminous icy outer border glow on focal dark surfaces */
 html[data-season="winter"]:not([data-gfx-tier="lite"]) .chalkboard-card,
 html[data-season="winter"]:not([data-gfx-tier="lite"]) .stats-banner,
 html[data-season="winter"]:not([data-gfx-tier="lite"]) .cta-card,
 html[data-season="winter"]:not([data-gfx-tier="lite"]) .facts-grid > .fact-card:first-child {
-  border-color: rgba(186, 230, 253, 0.52);
+  border-color: rgba(186, 230, 253, 0.48);
   box-shadow:
-    0 -2px 0 rgba(255, 255, 255, 0.92),
-    0 -8px 22px -4px rgba(125, 211, 252, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 -4px 18px -4px rgba(147, 197, 253, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
     var(--shadow-lg);
 }
 
@@ -107,40 +157,56 @@ html[data-season="newyear"]:not([data-gfx-tier="lite"]) .chalkboard-card,
 html[data-season="newyear"]:not([data-gfx-tier="lite"]) .stats-banner,
 html[data-season="newyear"]:not([data-gfx-tier="lite"]) .cta-card,
 html[data-season="newyear"]:not([data-gfx-tier="lite"]) .facts-grid > .fact-card:first-child {
-  border-color: rgba(253, 224, 71, 0.48);
+  border-color: rgba(253, 224, 71, 0.42);
   box-shadow:
-    0 -2px 0 rgba(255, 255, 255, 0.94),
-    0 -8px 24px -4px rgba(251, 191, 36, 0.4),
-    inset 0 1px 0 rgba(254, 240, 138, 0.42),
+    0 -4px 20px -4px rgba(251, 191, 36, 0.32),
+    inset 0 1px 0 rgba(254, 240, 138, 0.38),
     var(--shadow-lg);
 }
 
 html[data-season="spring"]:not([data-gfx-tier="lite"]) .chalkboard-card,
 html[data-season="spring"]:not([data-gfx-tier="lite"]) .stats-banner,
 html[data-season="spring"]:not([data-gfx-tier="lite"]) .cta-card {
-  border-color: rgba(251, 207, 232, 0.4);
+  border-color: rgba(251, 207, 232, 0.38);
 }
 
 html[data-season="summer"]:not([data-gfx-tier="lite"]) .chalkboard-card,
 html[data-season="summer"]:not([data-gfx-tier="lite"]) .stats-banner,
 html[data-season="summer"]:not([data-gfx-tier="lite"]) .cta-card {
-  border-color: rgba(134, 239, 172, 0.38);
+  border-color: rgba(134, 239, 172, 0.36);
 }
 
 html[data-season="autumn"]:not([data-gfx-tier="lite"]) .chalkboard-card,
 html[data-season="autumn"]:not([data-gfx-tier="lite"]) .stats-banner,
 html[data-season="autumn"]:not([data-gfx-tier="lite"]) .cta-card {
-  border-color: rgba(251, 191, 36, 0.42);
+  border-color: rgba(251, 191, 36, 0.4);
 }
 
-html[data-season="winter"]:not([data-gfx-tier="lite"]) .live-widget,
-html[data-season="newyear"]:not([data-gfx-tier="lite"]) .live-widget {
-  border-top-color: rgba(255, 255, 255, 0.98);
-  box-shadow:
-    0 -2px 0 rgba(255, 255, 255, 0.94),
-    0 -6px 18px -4px rgba(147, 197, 253, 0.4),
-    var(--glass-rim-double),
-    var(--shadow-lg);
+/* ==========================================================================
+   Footer Holiday Gifts Canvas (.site-footer — New Year Dec 1 – Jan 10)
+   ========================================================================== */
+
+html[data-season="newyear"]:not([data-gfx-tier="lite"]) .site-footer,
+html[data-season="winter"]:not([data-gfx-tier="lite"]) .site-footer {
+  position: relative;
+  overflow: hidden;
+}
+
+.site-footer > :not(.season-footer-canvas) {
+  position: relative;
+  z-index: 2;
+}
+
+.season-footer-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 420ms ease;
 }
 
 /* ==========================================================================
@@ -214,8 +280,7 @@ html[data-season="autumn"]:not([data-gfx-tier="lite"]) .hero-section {
 }
 
 /* ==========================================================================
-   Masterpiece Header Border Garland (Full Canvas 2D Engine, Zero Click Block)
-   Volumetric Spruce Swags + Holly Berries + Faceted Filament Bulbs + Bloom
+   Lush Photorealistic Header Border Garland (Zero Click Interception)
    ========================================================================== */
 
 html[data-season="newyear"]:not([data-gfx-tier="lite"]) .site-header,
@@ -228,15 +293,15 @@ html[data-season="winter"]:not([data-gfx-tier="lite"]) .site-header {
 }
 
 html[data-season="newyear"]:not([data-gfx-tier="lite"]) .site-header {
-  border-bottom-color: rgba(251, 191, 36, 0.45);
+  border-bottom-color: rgba(20, 83, 45, 0.38);
 }
 
 .season-garland {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% - 4px);
-  height: 84px;
+  top: calc(100% - 6px);
+  height: 82px;
   pointer-events: none;
   user-select: none;
   z-index: 12;
@@ -308,13 +373,68 @@ body.modal-open .season-garland {
   }
 }
 
+/* ==========================================================================
+   Tablet & Mobile Responsive Adaptation (769–1024px & <= 768px)
+   ========================================================================== */
+
+@media (max-width: 1024px) {
+  .season-garland {
+    height: 64px;
+  }
+
+  .season-cap-canvas {
+    top: -12px;
+    height: 36px;
+  }
+}
+
 @media (max-width: 768px) {
   .season-garland {
-    height: 54px;
+    top: calc(100% - 4px);
+    height: 48px;
+  }
+
+  /* Prevent hero badge from colliding with mobile header garland */
+  html[data-season="newyear"]:not([data-gfx-tier="lite"]) .hero-section {
+    padding-top: 38px;
+  }
+
+  .season-cap-canvas,
+  .season-cap-canvas--compact {
+    left: 6px;
+    right: 6px;
+    width: calc(100% - 12px);
+    top: -10px;
+    height: 28px;
+  }
+
+  /* Reserve space below footer copyright text for compact corner holiday gifts */
+  html[data-season="newyear"]:not([data-gfx-tier="lite"]) .site-footer {
+    padding-bottom: calc(92px + var(--safe-bottom, 0px));
+  }
+
+  html[data-season="newyear"]:not([data-gfx-tier="lite"]) body.has-quick-dock .site-footer {
+    padding-bottom: calc(134px + var(--safe-bottom, 0px));
   }
 
   body.has-quick-dock .season-preview-bar {
     bottom: calc(74px + var(--safe-bottom, 0px));
+  }
+}
+
+@media (max-width: 480px) {
+  .season-garland {
+    height: 42px;
+  }
+
+  .season-preview-bar {
+    font-size: 0.68rem;
+    padding: 4px 5px;
+    gap: 2px;
+  }
+
+  .season-preview-btn {
+    padding: 4px 7px;
   }
 }
 
@@ -324,11 +444,15 @@ body.modal-open .season-garland {
 
 html[data-gfx-tier="lite"] .season-hero-canvas,
 html[data-gfx-tier="lite"] .season-surface-canvas,
+html[data-gfx-tier="lite"] .season-cap-canvas,
 html[data-gfx-tier="lite"] .season-glint-canvas,
+html[data-gfx-tier="lite"] .season-footer-canvas,
 html[data-gfx-tier="lite"] .season-garland,
 body.visually-impaired .season-hero-canvas,
 body.visually-impaired .season-surface-canvas,
+body.visually-impaired .season-cap-canvas,
 body.visually-impaired .season-glint-canvas,
+body.visually-impaired .season-footer-canvas,
 body.visually-impaired .season-garland,
 body.visually-impaired .season-preview-bar {
   display: none !important;
@@ -345,7 +469,9 @@ body.visually-impaired .season-preview-bar {
 @media print {
   .season-hero-canvas,
   .season-surface-canvas,
+  .season-cap-canvas,
   .season-glint-canvas,
+  .season-footer-canvas,
   .season-garland,
   .season-preview-bar {
     display: none !important;
