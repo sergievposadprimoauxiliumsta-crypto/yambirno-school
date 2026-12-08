@@ -2468,8 +2468,10 @@ var footerCtrl = null;
     };
 
     var drawFrame = function (ts) {
-      rafId = 0;
-      if (!isHighActive() || !isVisible || doc.hidden) return;
+      if (!isHighActive() || !isVisible || doc.hidden) {
+        loopTask.stop();
+        return;
+      }
       if (!w || !h) resize();
       if (seededKey !== activeSeason + ":" + activeTime || backParticles.length === 0) {
         seedParticles();
@@ -2489,8 +2491,9 @@ var footerCtrl = null;
       }
       updateAndDrawList(bCtx, backParticles, t, gust);
       updateAndDrawList(fCtx, frontParticles, t, gust);
-      rafId = win.requestAnimationFrame(drawFrame);
     };
+
+    var loopTask = registerLoopTask(drawFrame, null);
 
     var sync = function () {
       if (isHighActive() && isVisible && !doc.hidden) {
@@ -2500,14 +2503,14 @@ var footerCtrl = null;
           seedParticles();
           rebuildHeroTrees();
         }
-        if (!rafId) rafId = win.requestAnimationFrame(drawFrame);
+        loopTask.start();
       } else {
         doc.documentElement.removeAttribute("data-season-canvas");
-        if (rafId) { win.cancelAnimationFrame(rafId); rafId = 0; }
+        loopTask.stop();
         if (w && h) { bCtx.clearRect(0, 0, w, h); fCtx.clearRect(0, 0, w, h); }
       }
     };
-
+    
     if (isDesktopHover()) {
       hero.addEventListener("pointermove", function (e) {
         if (!isHighActive()) return;
