@@ -1215,7 +1215,7 @@ var footerCtrl = null;
     } catch (_) { return null; }
     if (!artCtx || !glintCtx || !capCtx) return null;
 
-    var w = 0, h = 0, cw = 0, ch = 0, dpr = 1, rafId = 0, lastSpawn = 0;
+    var w = 0, h = 0, cw = 0, ch = 0, dpr = 1, lastSpawn = 0;
     var sparkles = [], capSparkles = [], capBulbs = [], bgTrees = [], drops = [];
     var cursorX = -999, cursorY = -999, isHovered = false, isVisible = true;
 
