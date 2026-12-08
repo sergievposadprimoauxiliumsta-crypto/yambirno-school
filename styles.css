@@ -1916,6 +1916,193 @@ body.visually-impaired .reveal.reveal-pending { opacity: 1 !important; }
   body.visually-impaired:not(.a11y-size-large):not(.a11y-size-xlarge) { font-size: 1.08rem !important; }
 }
 
+@media (min-width: 769px) {
+  .school-quick-dock {
+    display: none !important;
+  }
+
+  body.has-quick-dock .site-footer {
+    padding-bottom: calc(34px + var(--safe-bottom));
+  }
+
+  body:not(.visually-impaired) section[id],
+  body:not(.visually-impaired) #live-widget-card {
+    scroll-margin-top: 112px;
+  }
+
+  body:not(.visually-impaired) .site-header .container {
+    max-width: 1380px;
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  body:not(.visually-impaired) .top-utility-bar {
+    padding-top: calc(5px + var(--safe-top));
+    padding-bottom: 5px;
+    font-size: 0.78rem;
+  }
+
+  body:not(.visually-impaired) .utility-inner {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  body:not(.visually-impaired) .utility-datetime {
+    flex-wrap: nowrap;
+    gap: 7px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  body:not(.visually-impaired) .live-clock-digits {
+    padding: 2px 8px;
+  }
+
+  body:not(.visually-impaired) .top-weather-pill,
+  body:not(.visually-impaired) .school-status-pill {
+    font-size: 0.73rem;
+    padding: 2px 9px;
+    white-space: nowrap;
+  }
+
+  body:not(.visually-impaired) .school-status-pill {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  body:not(.visually-impaired) .utility-right-controls {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  body:not(.visually-impaired) .gfx-choice-btn {
+    font-size: 0.72rem;
+    padding: 4px 8px;
+  }
+
+  body:not(.visually-impaired) .btn-a11y {
+    font-size: 0.78rem;
+    padding: 5px 12px;
+  }
+
+  body:not(.visually-impaired) .header-main-inner,
+  body:not(.visually-impaired) .site-header.is-scrolled .header-main-inner {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    gap: 14px;
+  }
+
+  body:not(.visually-impaired) .logo-img,
+  body:not(.visually-impaired) .site-header.is-scrolled .logo-img {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+
+  body:not(.visually-impaired) .brand {
+    flex: 0 1 auto;
+    gap: 10px;
+  }
+
+  body:not(.visually-impaired) .brand-sub {
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  body:not(.visually-impaired) .brand-title {
+    font-size: 0.92rem;
+    line-height: 1.18;
+    white-space: nowrap;
+  }
+
+  body:not(.visually-impaired) .brand-motto {
+    display: none;
+  }
+}
+
+@media (min-width: 1120px) {
+  body:not(.visually-impaired) .header-main-inner {
+    flex-wrap: nowrap;
+  }
+
+  body:not(.visually-impaired) .main-nav {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 3px;
+  }
+
+  body:not(.visually-impaired) .nav-link {
+    font-size: 0.81rem;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+
+  body:not(.visually-impaired) .nav-link-accent,
+  body:not(.visually-impaired) .nav-link-live {
+    padding: 5px 10px;
+  }
+
+  body:not(.visually-impaired) .nav-cta-btn {
+    font-size: 0.81rem;
+    padding: 7px 13px;
+    gap: 5px;
+  }
+}
+
+@media (max-width: 1260px) and (min-width: 1120px) {
+  body:not(.visually-impaired) .brand-sub {
+    display: none;
+  }
+
+  body:not(.visually-impaired) .brand-title {
+    font-size: 0.86rem;
+  }
+
+  body:not(.visually-impaired) .nav-link {
+    font-size: 0.78rem;
+    padding: 5px 7px;
+  }
+
+  body:not(.visually-impaired) .nav-cta-btn {
+    font-size: 0.78rem;
+    padding: 6px 11px;
+  }
+}
+
+@media (max-width: 1119px) and (min-width: 769px) {
+  body:not(.visually-impaired) .school-status-pill,
+  body:not(.visually-impaired) .brand-sub {
+    display: none;
+  }
+
+  body:not(.visually-impaired) .header-main-inner {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+
+  body:not(.visually-impaired) .brand-title {
+    font-size: 0.85rem;
+  }
+
+  body:not(.visually-impaired) .main-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 3px;
+  }
+
+  body:not(.visually-impaired) .main-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  body:not(.visually-impaired) .nav-link {
+    font-size: 0.79rem;
+    padding: 5px 8px;
+  }
+}
+
 @media print {
   body::after,
   .school-quick-dock,
