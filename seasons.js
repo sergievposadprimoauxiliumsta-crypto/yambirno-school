@@ -1313,8 +1313,8 @@ var footerCtrl = null;
     };
 
     var tickLive = function (ts) {
-      rafId = 0;
       if (!needsLiveLoop()) {
+        loopTask.stop();
         if (w && h) glintCtx.clearRect(0, 0, w, h);
         if (capStaticBuf && cw && ch) {
           capCtx.clearRect(0, 0, cw, ch);
@@ -1413,13 +1413,18 @@ var footerCtrl = null;
         drops = alive;
       }
 
-      if (needsLiveLoop()) rafId = win.requestAnimationFrame(tickLive);
+      if (!needsLiveLoop()) loopTask.stop();
     };
+
+    var loopTask = registerLoopTask(tickLive, function () {
+      return isHovered || drops.length > 0 ? 0 : 40;
+    });
 
     var wake = function () {
-      if (!rafId && needsLiveLoop()) rafId = win.requestAnimationFrame(tickLive);
+      if (needsLiveLoop()) loopTask.start();
+      else loopTask.stop();
     };
-
+    
     var spawnShake = function (x, y) {
       if (!isHighActive() || doc.hidden) return;
       var isCold = activeSeason === "winter" || activeSeason === "newyear";
@@ -1482,18 +1487,18 @@ var footerCtrl = null;
       new win.IntersectionObserver(function (entries) {
         isVisible = Boolean(entries[0] && entries[0].isIntersecting);
         if (isVisible) wake();
-        else if (rafId) { win.cancelAnimationFrame(rafId); rafId = 0; }
+        else loopTask.stop();
       }, { threshold: 0.01 }).observe(host);
     }
 
     doc.addEventListener("visibilitychange", function () {
-      if (doc.hidden && rafId) { win.cancelAnimationFrame(rafId); rafId = 0; }
+      if (doc.hidden) loopTask.stop();
       else wake();
     });
 
     return {
       sync: function () {
-        if (rafId) { win.cancelAnimationFrame(rafId); rafId = 0; }
+        loopTask.stop();
         drops = [];
         renderStaticArt();
         wake();
