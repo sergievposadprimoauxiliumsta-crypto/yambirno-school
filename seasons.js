@@ -30,9 +30,52 @@
   var previewBarEl = null;
   var garlandCtrl = null;
   var heroCtrl = null;
-  var footerCtrl = null;
+var footerCtrl = null;
   var surfaceCtrls = [];
   var resizeTimer = 0;
+  var loopTasks = [];
+  var masterRafId = 0;
+
+  function runMasterLoop(ts) {
+    masterRafId = 0;
+    if (!isHighActive() || doc.hidden) return;
+    var anyActive = false;
+    for (var i = 0; i < loopTasks.length; i++) {
+      var task = loopTasks[i];
+      if (!task.active) continue;
+      var minGap = task.getInterval ? task.getInterval() : 0;
+      if (minGap === 0 || ts - task.lastRun >= minGap) {
+        task.lastRun = ts;
+        task.step(ts);
+      }
+      if (task.active) anyActive = true;
+    }
+    if (anyActive) {
+      masterRafId = win.requestAnimationFrame(runMasterLoop);
+    }
+  }
+
+  function registerLoopTask(stepFn, getIntervalFn) {
+    var task = {
+      step: stepFn,
+      getInterval: getIntervalFn || null,
+      active: false,
+      lastRun: 0
+    };
+    loopTasks.push(task);
+    return {
+      start: function () {
+        if (!isHighActive() || doc.hidden) return;
+        task.active = true;
+        if (!masterRafId) {
+          masterRafId = win.requestAnimationFrame(runMasterLoop);
+        }
+      },
+      stop: function () {
+        task.active = false;
+      }
+    };
+  }
 
   function getGfxTier() {
     if (win.YambirnoGfx && typeof win.YambirnoGfx.getTier === "function") {
