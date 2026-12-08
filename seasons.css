@@ -464,6 +464,15 @@ body.visually-impaired .season-preview-bar {
   .season-glint-canvas {
     display: none !important;
   }
+
+  .season-surface-canvas,
+  .season-cap-canvas,
+  .season-footer-canvas,
+  .season-garland,
+  .season-preview-btn {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 @media print {
