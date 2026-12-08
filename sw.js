@@ -1,4 +1,5 @@
-const CACHE_NAME = "yambirno-school-v25";
+const CACHE_PREFIX = "yambirno-school-";
+const CACHE_NAME = CACHE_PREFIX + "v26";
 const NETWORK_TIMEOUT_MS = 4000;
 const SNAPSHOT_TIMEOUT_MS = 4500;
 
@@ -37,6 +38,14 @@ const OPTIONAL_ASSETS = [
 const STATIC_ASSET_REGEX = /\.(css|js|json|png|jpe?g|webp|avif|gif|svg|ico|woff2?)$/i;
 const SNAPSHOT_PATH_SUFFIX = "/data/school-snapshot.json";
 
+const SCOPE_PATH = (() => {
+  try {
+    return new URL(self.registration.scope).pathname;
+  } catch (_) {
+    return "/";
+  }
+})();
+
 function isCacheableResponse(response) {
   return Boolean(
     response &&
@@ -57,6 +66,13 @@ function fetchWithTimeout(request, timeoutMs) {
   return fetch(request, { signal: controller.signal }).finally(() => {
     clearTimeout(timeoutId);
   });
+}
+
+function matchCurrentCache(request, options) {
+  return caches
+    .open(CACHE_NAME)
+    .then((cache) => cache.match(request, options))
+    .catch(() => undefined);
 }
 
 function putInCacheSafe(request, response) {
@@ -124,7 +140,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
             .map((key) => caches.delete(key))
         )
       )
@@ -149,6 +165,7 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (requestUrl.origin !== self.location.origin) return;
+  if (!requestUrl.pathname.startsWith(SCOPE_PATH)) return;
   if (requestUrl.pathname.endsWith("/sw.js")) return;
 
   if (requestUrl.pathname.endsWith(SNAPSHOT_PATH_SUFFIX)) {
@@ -162,8 +179,8 @@ self.addEventListener("fetch", (event) => {
       })
       .catch(async () => {
         const cachedSnapshot =
-          (await caches.match(event.request, { ignoreSearch: true })) ||
-          (await caches.match("./data/school-snapshot.json"));
+          (await matchCurrentCache(event.request, { ignoreSearch: true })) ||
+          (await matchCurrentCache("./data/school-snapshot.json"));
         if (cachedSnapshot) return cachedSnapshot;
 
         return new Response(JSON.stringify({ ok: false, offline: true }), {
@@ -194,7 +211,7 @@ self.addEventListener("fetch", (event) => {
       .catch(() => null);
 
     event.respondWith(
-      caches.match(event.request).then((cachedResponse) => {
+      matchCurrentCache(event.request).then((cachedResponse) => {
         if (cachedResponse) {
           return cachedResponse;
         }
@@ -218,14 +235,14 @@ self.addEventListener("fetch", (event) => {
       return networkResponse;
     })
     .catch(async () => {
-      const cachedExact = await caches.match(event.request);
+      const cachedExact = await matchCurrentCache(event.request);
       if (cachedExact) return cachedExact;
 
-      const cachedIgnoreSearch = await caches.match(event.request, { ignoreSearch: true });
+      const cachedIgnoreSearch = await matchCurrentCache(event.request, { ignoreSearch: true });
       if (cachedIgnoreSearch) return cachedIgnoreSearch;
 
       if (isNavigation) {
-        const fallbackIndex = await caches.match("./index.html");
+        const fallbackIndex = await matchCurrentCache("./index.html");
         if (fallbackIndex) return fallbackIndex;
         return buildOfflineHtmlResponse();
       }
