@@ -1519,7 +1519,7 @@ var footerCtrl = null;
     var container = null, canvas = null, ctx = null, staticBuf = null;
     var w = 0, h = 82, dpr = 1;
     var bulbs = [], icicleGlints = [], sparks = [];
-    var rafId = 0, lastTs = 0, lastMoveX = 0, lastMoveTs = 0;
+    var lastTs = 0, lastMoveX = 0, lastMoveTs = 0;
     var hoverX = -999, hoverY = -999, pointerBound = false;
 
     var drawMiniPinecone = function (c, x, y, rot, sc) {
@@ -1879,22 +1879,39 @@ var footerCtrl = null;
       }
     };
 
+    var isSwinging = function () {
+      if (sparks.length > 0 || hoverX > -100) return true;
+      for (var i = 0; i < bulbs.length; i++) {
+        if (Math.abs(bulbs[i].angle) > 0.1 || Math.abs(bulbs[i].vel) > 0.2 || bulbs[i].boost > 0.02) {
+          return true;
+        }
+      }
+      return false;
+    };
+
     var loop = function (now) {
-      rafId = 0;
-      if (!container || !isHighActive() || doc.hidden) return;
-      if (activeSeason !== "newyear" && activeSeason !== "winter") return;
+      if (!container || !isHighActive() || doc.hidden) {
+        loopTask.stop();
+        return;
+      }
+      if (activeSeason !== "newyear" && activeSeason !== "winter") {
+        loopTask.stop();
+        return;
+      }
       renderFrame(now, false);
-      if (activeSeason === "newyear" || (activeSeason === "winter" && hoverX > -100)) {
-        rafId = win.requestAnimationFrame(loop);
+      if (!(activeSeason === "newyear" || (activeSeason === "winter" && hoverX > -100))) {
+        loopTask.stop();
       }
     };
 
+    var loopTask = registerLoopTask(loop, function () {
+      return isSwinging() ? 0 : 40;
+    });
+
     var wake = function () {
-      if (!rafId && container && isHighActive() && !doc.hidden) {
-        if (activeSeason === "newyear" || (activeSeason === "winter" && hoverX > -100)) {
-          lastTs = performance.now();
-          rafId = win.requestAnimationFrame(loop);
-        }
+      if (container && isHighActive() && !doc.hidden && (activeSeason === "newyear" || (activeSeason === "winter" && hoverX > -100))) {
+        lastTs = performance.now();
+        loopTask.start();
       }
     };
 
@@ -1983,7 +2000,7 @@ var footerCtrl = null;
     };
 
     var unmount = function () {
-      if (rafId) { win.cancelAnimationFrame(rafId); rafId = 0; }
+      loopTask.stop();
       if (container && container.parentNode) container.parentNode.removeChild(container);
       container = canvas = ctx = staticBuf = null;
       bulbs = [];
@@ -1992,10 +2009,10 @@ var footerCtrl = null;
     };
 
     doc.addEventListener("visibilitychange", function () {
-      if (doc.hidden && rafId) { win.cancelAnimationFrame(rafId); rafId = 0; }
+      if (doc.hidden) loopTask.stop();
       else wake();
     });
-
+    
     return {
       sync: function () {
         if ((activeSeason === "newyear" || activeSeason === "winter") && !isReducedOrLite()) mount();
@@ -2185,7 +2202,7 @@ var footerCtrl = null;
     if (!bCtx || !fCtx) return null;
 
     var snowSprites = createSnowflakeSprites();
-    var w = 0, h = 0, dpr = 1, rafId = 0, isVisible = true;
+    var w = 0, h = 0, dpr = 1, isVisible = true;
     var windX = 0, windY = 0, targetWindX = 0, targetWindY = 0;
     var cursorX = -999, cursorY = -999;
     var backParticles = [], frontParticles = [], heroTrees = [], seededKey = "";
