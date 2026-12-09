@@ -3080,4 +3080,3 @@
     showPreviewBar: mountPreviewBar
   };
 })(window, document);
-  }
