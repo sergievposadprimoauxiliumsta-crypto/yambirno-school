@@ -42,9 +42,6 @@ const ALLOWED_DOC_HOSTS = [
 const ALLOWED_IMAGE_HOSTS = [
   "drive.google.com",
   "googleusercontent.com",
-  "skrinshoter.ru",
-  "userapi.com",
-  "yandex.net",
   "sergievposadprimoauxiliumsta-crypto.github.io"
 ];
 
