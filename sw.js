@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "yambirno-school-";
-const CACHE_NAME = CACHE_PREFIX + "v26";
+const CACHE_NAME = CACHE_PREFIX + "v27";
 const NETWORK_TIMEOUT_MS = 4000;
 const SNAPSHOT_TIMEOUT_MS = 4500;
 
@@ -24,6 +24,7 @@ const OPTIONAL_ASSETS = [
   "./data/school-snapshot.json",
   "./og-cover.jpg",
   "./icon.svg",
+  "./assets/img/director-popikhina.jpg",
   "./assets/img/emblem-header-128.webp",
   "./assets/img/emblem-header-128.png",
   "./assets/img/icon-192.png",
@@ -53,6 +54,10 @@ function isCacheableResponse(response) {
     response.type === "basic" &&
     !response.redirected
   );
+}
+
+function buildNormalizedCacheKey(urlObj) {
+  return new Request(urlObj.origin + urlObj.pathname, { method: "GET" });
 }
 
 function fetchWithTimeout(request, timeoutMs) {
@@ -169,17 +174,18 @@ self.addEventListener("fetch", (event) => {
   if (requestUrl.pathname.endsWith("/sw.js")) return;
 
   if (requestUrl.pathname.endsWith(SNAPSHOT_PATH_SUFFIX)) {
+    const snapshotKey = buildNormalizedCacheKey(requestUrl);
     let cacheWritePromise = Promise.resolve();
     const responsePromise = fetchWithTimeout(event.request, SNAPSHOT_TIMEOUT_MS)
       .then((networkResponse) => {
         if (isCacheableResponse(networkResponse)) {
-          cacheWritePromise = putInCacheSafe(event.request, networkResponse);
+          cacheWritePromise = putInCacheSafe(snapshotKey, networkResponse);
         }
         return networkResponse;
       })
       .catch(async () => {
         const cachedSnapshot =
-          (await matchCurrentCache(event.request, { ignoreSearch: true })) ||
+          (await matchCurrentCache(snapshotKey)) ||
           (await matchCurrentCache("./data/school-snapshot.json"));
         if (cachedSnapshot) return cachedSnapshot;
 
@@ -200,18 +206,19 @@ self.addEventListener("fetch", (event) => {
     (event.request.headers.get("accept") || "").includes("text/html");
 
   if (!isNavigation && STATIC_ASSET_REGEX.test(requestUrl.pathname)) {
+    const staticKey = buildNormalizedCacheKey(requestUrl);
     let cacheWritePromise = Promise.resolve();
     const networkUpdate = fetch(event.request)
       .then((networkResponse) => {
         if (isCacheableResponse(networkResponse)) {
-          cacheWritePromise = putInCacheSafe(event.request, networkResponse);
+          cacheWritePromise = putInCacheSafe(staticKey, networkResponse);
         }
         return networkResponse;
       })
       .catch(() => null);
 
     event.respondWith(
-      matchCurrentCache(event.request).then((cachedResponse) => {
+      matchCurrentCache(staticKey).then((cachedResponse) => {
         if (cachedResponse) {
           return cachedResponse;
         }
