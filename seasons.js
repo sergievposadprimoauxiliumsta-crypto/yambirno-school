@@ -159,14 +159,6 @@ var footerCtrl = null;
   }
 
   function readQueryOverride() {
-    try {
-      var params = new URLSearchParams(win.location.search || "");
-      var rawSeason = (params.get("season") || "").trim().toLowerCase();
-      var rawTime = (params.get("time") || "").trim().toLowerCase();
-      if (rawTime === "day" || rawTime === "evening") overrideTime = rawTime;
-      if (rawSeason === "auto") return { hasParam: true, season: null };
-      if (VALID_SEASONS.indexOf(rawSeason) !== -1) return { hasParam: true, season: rawSeason };
-    } catch (_) {}
     return { hasParam: false, season: null };
   }
 
