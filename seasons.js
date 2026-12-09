@@ -1635,6 +1635,7 @@
         wake();
       }
     };
+    
     /* ========================================================================
      5. 5-Layer Lush Pine Header Border Garland (Zero Dark Bar, Soft Lift)
         Woody core -> Dark shadow tufts -> Rich curved spruce -> Warm light
