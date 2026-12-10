@@ -2513,7 +2513,8 @@
       }
     };
   }
-  function buildGarlandController() {
+
+ function buildGarlandController() {
     var header = doc.querySelector(".site-header");
     if (!header) return null;
 
@@ -4160,4 +4161,92 @@
       { el: doc.querySelector(".chalkboard-card"), seed: 101, compact: true, garland: true, withBgTrees: false, lightTopOnly: false },
       { el: doc.querySelector(".facts-grid > .fact-card:first-child"), seed: 202, compact: true, garland: true, withBgTrees: false, lightTopOnly: false },
       { el: doc.querySelector(".stats-banner"), seed: 303, compact: false, garland: true, withBgTrees: true, lightTopOnly: false },
-      { el: doc.querySelector(".cta-card"), seed: 404, compact: false, garland: true,
+      { el: doc.querySelector(".cta-card"), seed: 404, compact: false, garland: true, withBgTrees: true, lightTopOnly: false },
+      { el: doc.getElementById("live-widget-card"), seed: 505, compact: true, garland: true, withBgTrees: false, lightTopOnly: true }
+    ];
+    for (var i = 0; i < specs.length; i++) {
+      if (specs[i].el) {
+        var ctrl = createSurfaceController(specs[i].el, specs[i]);
+        if (ctrl) surfaceCtrls.push(ctrl);
+      }
+    }
+  }
+
+  function bootSeasons() {
+    var query = readQueryOverride();
+    if (query.season) overrideSeason = query.season;
+
+    if (win.__yambirnoWeather) {
+      ingestWeatherPayload(win.__yambirnoWeather);
+    }
+
+    activeSeason = overrideSeason || detectCalendarSeason();
+    activeTime = overrideTime || detectDayTime(activeSeason);
+    doc.documentElement.setAttribute("data-season", activeSeason);
+    doc.documentElement.setAttribute("data-season-time", activeTime);
+
+    garlandCtrl = buildGarlandController();
+    heroCtrl = buildHeroSeasonController();
+    if (garlandCtrl) garlandCtrl.sync();
+    if (heroCtrl) heroCtrl.sync();
+
+    win.requestAnimationFrame(function () {
+      initSurfaceControllers();
+      for (var i = 0; i < surfaceCtrls.length; i++) surfaceCtrls[i].sync();
+      win.requestAnimationFrame(function () {
+        footerCtrl = buildFooterGiftsController();
+        if (footerCtrl) footerCtrl.sync();
+      });
+    });
+
+    if (query.hasParam) mountPreviewBar();
+
+    win.addEventListener("yambirno:weather", function (e) {
+      if (e && e.detail && ingestWeatherPayload(e.detail)) {
+        if (heroCtrl) heroCtrl.sync();
+        for (var i = 0; i < surfaceCtrls.length; i++) surfaceCtrls[i].sync();
+      }
+    });
+
+    win.addEventListener("yambirno:gfxchange", function () { applySeasonState(false); });
+    win.addEventListener("resize", function () {
+      if (resizeTimer) win.clearTimeout(resizeTimer);
+      resizeTimer = win.setTimeout(function () {
+        if (heroCtrl) heroCtrl.resize();
+        if (garlandCtrl) garlandCtrl.resize();
+        if (footerCtrl) footerCtrl.resize();
+        for (var i = 0; i < surfaceCtrls.length; i++) surfaceCtrls[i].sync();
+      }, 160);
+    }, { passive: true });
+
+    if (doc.body && typeof win.MutationObserver === "function") {
+      new win.MutationObserver(function () { applySeasonState(false); }).observe(doc.body, {
+        attributes: true,
+        attributeFilter: ["class"]
+      });
+    }
+  }
+
+  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", bootSeasons);
+  else bootSeasons();
+
+  win.YambirnoSeasons = {
+    getSeason: function () { return activeSeason; },
+    getTimeMode: function () { return activeTime; },
+    setSeason: function (name, timeMode) {
+      if (name === "auto" || !name) {
+        overrideSeason = null;
+        overrideTime = null;
+      } else if (VALID_SEASONS.indexOf(name) !== -1) {
+        overrideSeason = name;
+        overrideTime = timeMode === "day" || timeMode === "evening" ? timeMode : null;
+      }
+      applySeasonState(true);
+    },
+    setWeatherPreview: function (temp, wind, isSnow) {
+      ingestWeatherPayload({ temp: temp, wind: wind, isSnow: Boolean(isSnow), code: isSnow ? 73 : 0 });
+      applySeasonState(false);
+    },
+    showPreviewBar: mountPreviewBar
+  };
+})(window, document);
