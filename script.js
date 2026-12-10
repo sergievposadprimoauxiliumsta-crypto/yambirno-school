@@ -2707,6 +2707,18 @@ async function initYambirnoWeatherWidget() {
     const curWmo = decodeWmoWeather(data.current.weather_code);
     const curWind = Math.round(data.current.wind_speed_10m);
 
+    const weatherPayload = {
+      temp: curTemp,
+      wind: curWind,
+      code: Number(data.current.weather_code),
+      isSnow: Boolean(curWmo.snow),
+      isRain: Boolean(curWmo.rain)
+    };
+    window.__yambirnoWeather = weatherPayload;
+    try {
+      window.dispatchEvent(new CustomEvent("yambirno:weather", { detail: weatherPayload }));
+    } catch (_) {}
+
     if (weatherBox) {
       weatherBox.classList.remove("weather-sky-clear", "weather-sky-rain", "weather-sky-snow");
       if (curWmo.sky === "clear") weatherBox.classList.add("weather-sky-clear");
