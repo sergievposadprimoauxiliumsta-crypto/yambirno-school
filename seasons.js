@@ -34,9 +34,44 @@
   var surfaceCtrls = [];
   var resizeTimer = 0;
 
-  /* ========================================================================
-     Unified SeasonLoop Scheduler (60fps High / 20-24fps Balanced / 0fps Lite)
-     ======================================================================== */
+  var liveWeather = {
+    temp: -4,
+    wind: 3,
+    code: 0,
+    isSnow: false,
+    isRain: false,
+    ready: false
+  };
+
+  function ingestWeatherPayload(payload) {
+    if (!payload || typeof payload !== "object") return false;
+    var nextTemp = typeof payload.temp === "number" && isFinite(payload.temp) ? payload.temp : liveWeather.temp;
+    var nextWind = typeof payload.wind === "number" && isFinite(payload.wind) ? Math.max(0, Math.min(25, payload.wind)) : liveWeather.wind;
+    var prevFrostBand = liveWeather.temp <= -10 ? 2 : liveWeather.temp >= 0 ? 0 : 1;
+    var nextFrostBand = nextTemp <= -10 ? 2 : nextTemp >= 0 ? 0 : 1;
+    var prevSnow = liveWeather.isSnow;
+
+    liveWeather.temp = nextTemp;
+    liveWeather.wind = nextWind;
+    liveWeather.code = Number(payload.code) || 0;
+    liveWeather.isSnow = Boolean(payload.isSnow);
+    liveWeather.isRain = Boolean(payload.isRain);
+    liveWeather.ready = true;
+
+    return prevFrostBand !== nextFrostBand || prevSnow !== liveWeather.isSnow;
+  }
+
+  function isDeepFrost() {
+    return liveWeather.ready && liveWeather.temp <= -10;
+  }
+
+  function isThawWeather() {
+    return liveWeather.ready && liveWeather.temp >= 0;
+  }
+
+  function isEveningScene() {
+    return activeTime === "evening";
+  }
 
   var loopTasks = [];
   var masterRafId = 0;
@@ -177,10 +212,13 @@
     return "autumn";
   }
 
-  function detectDayTime() {
+  function detectDayTime(seasonName) {
+    var h = getMoscowParts().hour;
+    if (seasonName === "newyear" || seasonName === "winter") {
+      return h >= 16 || h < 8 ? "evening" : "day";
+    }
     var hero = doc.getElementById("hero-ambient");
     if (hero && hero.classList.contains("ambient-evening")) return "evening";
-    var h = getMoscowParts().hour;
     return h >= 19 || h < 6 ? "evening" : "day";
   }
 
@@ -226,15 +264,6 @@
     }
     ctx.restore();
   }
-
-  /* ========================================================================
-     1. Pre-Baked Photorealistic Botanical & Optical Texture Atlas:
-        - 64x64 Crystalline Snow-Grain Micro-Noise Tile
-        - 8 Natural Siberian Spruce Branchlet Stamps (Zero oval blobs, crisp
-          tapered needles + woody shoots + subtle frosted tips)
-        - Dual-Stage Jewel Glow + Anamorphic Optical Lens-Flare Sprites
-        - 6 Crystalline Snowflake & Depth-of-Field Bokeh Sprites
-     ======================================================================== */
 
   var bakedSnowTile = null;
   var bakedGlowSprites = null;
@@ -288,7 +317,6 @@
   function getSpruceStamps() {
     if (bakedSpruceStamps) return bakedSpruceStamps;
     var stamps = [];
-    // 4 depth tones x 2 botanical shapes = 8 organic conifer branchlets
     var palettes = [
       { stem: "#181008", base: "#021810", mid: "#062e20", tip: "#0c4b34", frost: 0.04 },
       { stem: "#24160b", base: "#042519", mid: "#0b4d35", tip: "#166f4b", frost: 0.1 },
@@ -306,7 +334,6 @@
       if (!ctx) continue;
       var rng = makeRng(8201 + s * 1307);
 
-      // Subtle central brown woody twig with slight natural upward/downward arch
       var curveY = variant === 0 ? 23.5 : 28.5;
       ctx.strokeStyle = p.stem;
       ctx.lineWidth = 2.0;
@@ -316,7 +343,6 @@
       ctx.quadraticCurveTo(34, curveY, 62, 26);
       ctx.stroke();
 
-      // 46 individual tapered botanical pine needles in 2 density layers (no oval blob!)
       for (var layer = 0; layer < 2; layer++) {
         var nCount = layer === 0 ? 22 : 24;
         for (var n = 0; n < nCount; n++) {
@@ -357,7 +383,6 @@
         }
       }
 
-      // Forward terminal shoot needles at tip of branchlet
       for (var t = -3; t <= 3; t++) {
         var ta = t * 0.19 + (rng() - 0.5) * 0.08;
         var tl = 8.5 + rng() * 4.5 - Math.abs(t) * 0.7;
@@ -386,7 +411,6 @@
       var ctx = c.getContext("2d");
       if (!ctx) continue;
       var rgb = tone === "white" ? "240,249,255" : (BULB_PAL[tone] ? BULB_PAL[tone].rgb : BULB_PAL.gold.rgb);
-      // Tighter jewel core with crisp rich colored falloff (never milky wash!)
       var g = ctx.createRadialGradient(36, 36, 0.8, 36, 36, 35);
       g.addColorStop(0, "rgba(255,255,255,0.96)");
       g.addColorStop(0.14, "rgba(" + rgb + ",0.86)");
@@ -577,14 +601,6 @@
     return sprites;
   }
 
-  /* ========================================================================
-     2. Shared Photorealistic Props:
-        - Natural Botanical Pine Boughs (8 sprig variants)
-        - Sculpted Blown-Glass Baubles with Reflections & Gold Caps
-        - Imbricated Frosted Pinecones, Serrated Holly Leaves, Velvet Bows
-        - Museum-Quality 2.5D Isometric Gift Boxes (5 Luxury Wrap Styles!)
-     ======================================================================== */
-
   function drawOrganicSnowClump(ctx, ptsTop, ptsBot, grainAlpha) {
     if (!ptsTop || ptsTop.length < 2) return;
     var minY = 1e9, maxY = -1e9;
@@ -593,7 +609,6 @@
       if (ptsBot[i].y > maxY) maxY = ptsBot[i].y;
     }
 
-    // Contact AO shadow beneath snow onto foliage/surface
     ctx.fillStyle = "rgba(4, 20, 42, 0.34)";
     ctx.beginPath();
     ctx.moveTo(ptsTop[0].x, ptsTop[0].y + 2.2);
@@ -602,7 +617,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // SSS snow body gradient
     var sGrad = ctx.createLinearGradient(0, minY - 1, 0, maxY + 2);
     sGrad.addColorStop(0, "rgba(255, 255, 255, 0.99)");
     sGrad.addColorStop(0.5, "rgba(238, 247, 255, 0.95)");
@@ -729,6 +743,118 @@
     ctx.restore();
   }
 
+  function drawVintageOrnament(ctx, x, y, r, tone, kind) {
+    if (kind === "icicle") {
+      var palI = BULB_PAL[tone] || BULB_PAL.ice;
+      ctx.save();
+      ctx.translate(x, y);
+
+      ctx.fillStyle = "rgba(2, 10, 22, 0.44)";
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.45 + 1.2, -r * 0.6 + 1.2);
+      ctx.quadraticCurveTo(r * 0.72 + 1.2, r * 0.15, 1.2, r * 1.95);
+      ctx.quadraticCurveTo(-r * 0.72 + 1.2, r * 0.15, -r * 0.45 + 1.2, -r * 0.6 + 1.2);
+      ctx.fill();
+
+      var fg = ctx.createLinearGradient(-r * 0.6, -r * 0.6, r * 0.6, r * 1.85);
+      fg.addColorStop(0, palI.core);
+      fg.addColorStop(0.32, palI.mid);
+      fg.addColorStop(0.75, palI.deep);
+      fg.addColorStop(1, palI.core);
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.95);
+      ctx.bezierCurveTo(r * 0.78, -r * 0.4, r * 0.66, r * 0.45, 0, r * 1.85);
+      ctx.bezierCurveTo(-r * 0.66, r * 0.45, -r * 0.78, -r * 0.4, 0, -r * 0.95);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.72)";
+      ctx.lineWidth = 0.85;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.2, -r * 0.65);
+      ctx.quadraticCurveTo(-r * 0.34, r * 0.3, -r * 0.04, r * 1.5);
+      ctx.stroke();
+
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-r * 0.28, -r * 1.18, r * 0.56, 2.0);
+      ctx.restore();
+      return;
+    }
+
+    if (kind === "snowflake") {
+      var palS = BULB_PAL[tone] || BULB_PAL.ruby;
+      ctx.save();
+      ctx.fillStyle = "rgba(2, 10, 22, 0.48)";
+      ctx.beginPath();
+      ctx.arc(x + r * 0.14, y + r * 0.24, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      var mg = ctx.createRadialGradient(x - r * 0.28, y - r * 0.28, r * 0.12, x, y, r);
+      mg.addColorStop(0, palS.mid);
+      mg.addColorStop(0.72, palS.deep);
+      mg.addColorStop(1, palS.dark);
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.84)";
+      ctx.lineWidth = Math.max(0.65, r * 0.12);
+      ctx.lineCap = "round";
+      var sr = r * 0.56;
+      for (var arm = 0; arm < 3; arm++) {
+        ctx.save();
+        ctx.rotate((arm * Math.PI) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, -sr);
+        ctx.lineTo(0, sr);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(x - r * 0.3, y - r - 1.5, r * 0.6, 2.1);
+      ctx.restore();
+      return;
+    }
+
+    if (kind === "cone") {
+      ctx.save();
+      ctx.translate(x, y);
+      var cg = ctx.createRadialGradient(-r * 0.2, -r * 0.3, 0.6, 0, r * 0.15, r * 1.25);
+      cg.addColorStop(0, "#fef08a");
+      cg.addColorStop(0.42, "#d97706");
+      cg.addColorStop(0.86, "#78350f");
+      cg.addColorStop(1, "#3b1806");
+      ctx.fillStyle = cg;
+      ctx.beginPath();
+      ctx.ellipse(0, r * 0.18, r * 0.72, r * 1.15, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(255, 251, 235, 0.64)";
+      ctx.lineWidth = 0.75;
+      for (var row = -r * 0.6; row <= r * 0.85; row += r * 0.38) {
+        ctx.beginPath();
+        ctx.arc(0, row, r * 0.56, 0.25, Math.PI - 0.25);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(-r * 0.26, -r * 1.08, r * 0.52, 2.0);
+      ctx.restore();
+      return;
+    }
+
+    drawGlassBauble(ctx, x, y, r, tone, true);
+  }
+
   function drawHollyLeaf(c, x, y, ang, sc) {
     c.save();
     c.translate(x, y);
@@ -772,7 +898,6 @@
     c.ellipse(0, 0, 6.0, 8.8, 0, 0, Math.PI * 2);
     c.fill();
 
-    // Imbricated overlapping woody scales
     for (var row = -5.8; row <= 5.8; row += 2.2) {
       var rw = 4.8 - Math.abs(row) * 0.34;
       c.strokeStyle = "rgba(251, 191, 36, 0.4)";
@@ -781,7 +906,6 @@
       c.arc(0, row, rw, 0.2, Math.PI - 0.2);
       c.stroke();
     }
-    // Soft snow dusting on upper scales
     c.fillStyle = "rgba(244, 250, 255, 0.86)";
     c.beginPath();
     c.ellipse(-1.4, -4.5, 3.0, 1.45, -0.22, 0, Math.PI * 2);
@@ -798,13 +922,11 @@
     var sX = sideDir * depth;
     var sY = -depth * 0.44;
 
-    // Ground ambient shadow on snow
     c.fillStyle = "rgba(2, 10, 28, 0.5)";
     c.beginPath();
     c.ellipse(sX * 0.36, 2.8, bw * 0.65 + depth * 0.44, 5.4, 0, 0, Math.PI * 2);
     c.fill();
 
-    // 2.5D shaded side face
     var fxEdge = sideDir > 0 ? bw * 0.5 : -bw * 0.5;
     c.fillStyle = style.side;
     c.beginPath();
@@ -815,7 +937,6 @@
     c.closePath();
     c.fill();
 
-    // Subtle specular sheen edge between front & side wall
     var bG = c.createLinearGradient(-bw * 0.5, -bh, bw * 0.5, 0);
     bG.addColorStop(0, style.frontHi);
     bG.addColorStop(0.52, style.front);
@@ -823,7 +944,6 @@
     c.fillStyle = bG;
     c.fillRect(-bw * 0.5, -bh, bw, bh);
 
-    // Luxury embossed paper textures (5 patterns)
     c.save();
     c.beginPath();
     c.rect(-bw * 0.5, -bh, bw, bh);
@@ -871,7 +991,6 @@
     }
     c.restore();
 
-    // Vertical & horizontal metallic satin ribbon on front + side
     var rw = Math.max(4.6, bw * 0.18);
     var rG = c.createLinearGradient(-rw * 0.5, 0, rw * 0.5, 0);
     rG.addColorStop(0, style.rib);
@@ -890,7 +1009,6 @@
     c.closePath();
     c.fill();
 
-    // Overhanging 2.5D lid + realistic drop shadow onto body
     var lidH = Math.max(6.8, bh * 0.24);
     var lidW = bw + 4.8;
     var lidEdge = sideDir > 0 ? lidW * 0.5 : -lidW * 0.5;
@@ -898,7 +1016,6 @@
     c.fillStyle = "rgba(2, 8, 22, 0.4)";
     c.fillRect(-bw * 0.5, -bh + lidH - 1, bw, 3.6);
 
-    // Sunlit top parallelogram face of lid
     c.fillStyle = style.top;
     c.beginPath();
     c.moveTo(-lidW * 0.5, -bh - 1);
@@ -908,7 +1025,6 @@
     c.closePath();
     c.fill();
 
-    // Shaded side face of lid
     c.fillStyle = style.side;
     c.beginPath();
     c.moveTo(lidEdge, -bh - 1);
@@ -918,13 +1034,11 @@
     c.closePath();
     c.fill();
 
-    // Front face of lid + sunlit upper rim highlight
     c.fillStyle = bG;
     c.fillRect(-lidW * 0.5, -bh - 1, lidW, lidH);
     c.fillStyle = "rgba(255, 255, 255, 0.34)";
     c.fillRect(-lidW * 0.5, -bh - 1, lidW, 1.8);
 
-    // Ribbon crossing top & front of lid
     c.fillStyle = style.ribHi;
     c.beginPath();
     c.moveTo(-rw * 0.5, -bh - 1);
@@ -936,7 +1050,6 @@
     c.fillStyle = rG;
     c.fillRect(-rw * 0.5, -bh - 1, rw, lidH);
 
-    // Golden wax-sealed holiday tag dangling on larger boxes
     if (bw >= 30) {
       c.save();
       c.translate(rw * 0.48, -bh + lidH * 0.65);
@@ -956,7 +1069,6 @@
       c.restore();
     }
 
-    // Volumetric 4-loop sculpted satin bow + curling ribbon tails
     var bowX = sX * 0.42;
     var bowY = -bh - 1 + sY * 0.42;
     var bowR = Math.max(6.2, bw * 0.24);
@@ -990,11 +1102,6 @@
     c.restore();
   }
 
-  /* ========================================================================
-     3. Unclipped Photorealistic 3D Siberian Spruce Tree Model
-        Generous internal padding ensures zero clipping of star, branches, or glow!
-     ======================================================================== */
-
   function createTreeModel(width, height, decorated, seed, withMiniGifts) {
     var c = doc.createElement("canvas");
     var dpr = getTargetDpr();
@@ -1006,19 +1113,18 @@
 
     var rng = makeRng(seed);
     var cx = width * 0.5;
-    // Generous top & side safe margins inside model so star/branches NEVER touch canvas bounds
     var topY = height * 0.13;
     var foliageBaseY = height * 0.87;
     var groundY = height * 0.97;
     var treeH = foliageBaseY - topY;
     var maxHalfW = width * 0.37;
     var lights = [];
-    var baubles = [];
+    var ornaments = [];
+    var ORN_KINDS = ["bauble", "snowflake", "icicle", "cone"];
 
-    // Subtle atmospheric ambient halo strictly contained inside model
     var aura = ctx.createRadialGradient(cx, topY + treeH * 0.5, 6, cx, topY + treeH * 0.52, width * 0.48);
     if (decorated) {
-      aura.addColorStop(0, "rgba(251, 191, 36, 0.18)");
+      aura.addColorStop(0, isEveningScene() ? "rgba(251, 191, 36, 0.26)" : "rgba(251, 191, 36, 0.16)");
       aura.addColorStop(0.52, "rgba(56, 189, 248, 0.08)");
       aura.addColorStop(1, "rgba(15, 23, 42, 0)");
     } else {
@@ -1029,7 +1135,6 @@
     ctx.fillStyle = aura;
     ctx.fillRect(0, 0, width, height);
 
-    // Flared textured bark trunk rooted into snowbank
     var trunkTopY = foliageBaseY - height * 0.07;
     var trunkW = Math.max(9, width * 0.082);
     var trGrad = ctx.createLinearGradient(cx - trunkW * 0.7, 0, cx + trunkW * 0.7, 0);
@@ -1057,7 +1162,6 @@
       ctx.stroke();
     }
 
-    // Softly feathered snowbank mound burying trunk cleanly (zero hard edges!)
     var moundH = height * 0.1;
     var mGrad = ctx.createRadialGradient(cx, groundY + 2, maxHalfW * 0.12, cx, groundY + 2, maxHalfW * 1.15);
     mGrad.addColorStop(0, "rgba(255, 255, 255, 0.96)");
@@ -1076,7 +1180,6 @@
     ctx.ellipse(cx, groundY - moundH * 0.22, maxHalfW * 0.44, moundH * 0.24, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // 10 lush botanical spruce tiers built from 8 unique needle-cluster stamps
     var tiers = 10;
     for (var t = tiers - 1; t >= 0; t--) {
       var frac = t / (tiers - 1);
@@ -1084,7 +1187,6 @@
       var tierH = treeH * (0.125 + frac * 0.056);
       var halfW = maxHalfW * (0.14 + Math.pow(frac, 0.88) * 0.86);
 
-      // Deep dark conifer ambient occlusion interior
       var coreG = ctx.createRadialGradient(cx, yBase - tierH * 0.45, 2, cx, yBase, halfW * 0.95);
       coreG.addColorStop(0, "#072c20");
       coreG.addColorStop(0.65, "#031811");
@@ -1116,7 +1218,6 @@
         var gcx = (gx1 + gx2) * 0.5;
         var gcy = Math.max(gy1, gy2) + 9 + frac * 8;
 
-        // Golden metallic pearl beads draped naturally across tier
         var beads = 11 + Math.floor(frac * 14);
         for (var bd = 0; bd <= beads; bd++) {
           var bdu = bd / beads;
@@ -1148,15 +1249,15 @@
         }
 
         if (t >= 2) {
-          var baubleCount = 1 + Math.floor(frac * 3);
-          for (var bb = 0; bb < baubleCount; bb++) {
-            var bbu = (bb + 0.5 + (rng() - 0.5) * 0.3) / baubleCount;
-            baubles.push({
+          var ornCount = 1 + Math.floor(frac * 3);
+          for (var bb = 0; bb < ornCount; bb++) {
+            var bbu = (bb + 0.5 + (rng() - 0.5) * 0.3) / ornCount;
+            ornaments.push({
               x: cx - halfW * 0.62 + bbu * halfW * 1.24,
               y: yBase - tierH * (0.12 + rng() * 0.34),
               r: 3.8 + frac * 2.1 + rng() * 1.1,
               tone: (t + bb) % 3 === 0 ? "ruby" : (t + bb) % 3 === 1 ? "gold" : "ice",
-              band: (t + bb) % 2 === 0
+              kind: ORN_KINDS[(t * 2 + bb) % ORN_KINDS.length]
             });
           }
         }
@@ -1165,12 +1266,11 @@
 
     drawStampedPineBough(ctx, cx, topY + treeH * 0.14, cx, topY + 2, 5.2, rng, 0.48);
 
-    for (var bi = 0; bi < baubles.length; bi++) {
-      var bo = baubles[bi];
-      drawGlassBauble(ctx, bo.x, bo.y, bo.r, bo.tone, bo.band);
+    for (var bi = 0; bi < ornaments.length; bi++) {
+      var bo = ornaments[bi];
+      drawVintageOrnament(ctx, bo.x, bo.y, bo.r, bo.tone, bo.kind);
     }
 
-    // Optional miniature 2.5D wrapped gift boxes nestled right under tree roots!
     if (decorated && withMiniGifts && width >= 145) {
       var gsc = Math.min(1, width / 230);
       var rubyMini = {
@@ -1185,7 +1285,6 @@
       drawIsometricGift(ctx, cx + maxHalfW * 0.42, groundY, 20 * gsc, 17 * gsc, 5.5 * gsc, -1, goldMini, 0.04);
     }
 
-    // Proportional 3D faceted crystal-gold Bethlehem star topper (100% unclipped!)
     var starPos = { x: cx, y: topY - 2 };
     if (decorated) {
       var sr = Math.max(9, Math.min(17, width * 0.068));
@@ -1224,21 +1323,21 @@
 
   function paintTreeLiveLights(ctx, tree, offsetX, offsetY, t, alphaMul) {
     if (!tree) return;
+    var eveBoost = isEveningScene() ? 1.24 : 1;
     ctx.save();
     ctx.globalAlpha = alphaMul;
     ctx.drawImage(tree.canvas, offsetX, offsetY, tree.w, tree.h);
 
-    // Crisp controlled jewel-light glow (preserves rich spruce detail, zero white wash!)
     ctx.globalCompositeOperation = "lighter";
     for (var i = 0; i < tree.lights.length; i++) {
       var l = tree.lights[i];
       var pulse = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * l.speed + l.phase), 2);
       var lx = offsetX + l.x;
       var ly = offsetY + l.y;
-      var haloR = l.r * (2.6 + pulse * 2.5);
-      stampGlowSprite(ctx, l.tone, lx, ly, haloR, alphaMul * (0.45 + pulse * 0.38));
-      if (pulse > 0.85) {
-        stampFlareSprite(ctx, l.tone, lx, ly, l.r * 8.5, alphaMul * (pulse - 0.85) * 3.2);
+      var haloR = l.r * (2.6 + pulse * 2.5) * eveBoost;
+      stampGlowSprite(ctx, l.tone, lx, ly, haloR, alphaMul * (0.45 + pulse * 0.4) * eveBoost);
+      if (pulse > 0.84) {
+        stampFlareSprite(ctx, l.tone, lx, ly, l.r * 8.8 * eveBoost, alphaMul * (pulse - 0.84) * 3.4);
       }
     }
 
@@ -1246,7 +1345,7 @@
       var sp = 0.55 + 0.45 * Math.sin(t * 2.5);
       var sx = offsetX + tree.star.x;
       var sy = offsetY + tree.star.y;
-      stampFlareSprite(ctx, "gold", sx, sy, Math.min(42, tree.w * 0.17) * (0.85 + sp * 0.32), alphaMul * (0.4 + sp * 0.38));
+      stampFlareSprite(ctx, "gold", sx, sy, Math.min(44, tree.w * 0.18) * (0.85 + sp * 0.32) * eveBoost, alphaMul * (0.42 + sp * 0.4));
       ctx.globalAlpha = alphaMul;
       drawStarGlint(
         ctx, sx, sy,
@@ -1257,18 +1356,12 @@
     ctx.restore();
   }
 
-  /* ========================================================================
-     4. Refractive Glass Icicles, 2-Layer Sculpted SSS Snowdrifts (Wrapped
-        Over Rounded Shoulders!), Jewel Rim Garlands & Botanical Window Frost
-     ======================================================================== */
-
   function drawRingedIcicle(ctx, ix, topY, len, halfBase, rng, sparklesOut) {
     var tipShift = (rng() - 0.5) * 1.4;
     var segs = len > 16 ? 5 : 3;
     var leftPts = [];
     var rightPts = [];
 
-    // Flared frozen water root merging naturally into snow overhang
     for (var s = 0; s <= segs; s++) {
       var u = s / segs;
       var y = topY + len * u;
@@ -1281,7 +1374,6 @@
       rightPts.push({ x: cx + hw, y: y });
     }
 
-    // 1. Cast shadow right side
     ctx.fillStyle = "rgba(4, 18, 44, 0.44)";
     ctx.beginPath();
     ctx.moveTo(ix - halfBase * 0.25, topY);
@@ -1290,7 +1382,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // 2. Translucent refractive glass-ice body
     var ig = ctx.createLinearGradient(ix - halfBase, topY, ix + halfBase, topY + len);
     ig.addColorStop(0, "rgba(255, 255, 255, 0.99)");
     ig.addColorStop(0.22, "rgba(224, 242, 254, 0.9)");
@@ -1305,7 +1396,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // 3. Total internal reflection dark blue-navy inner bevel + bright caustic facet
     ctx.strokeStyle = "rgba(12, 56, 108, 0.38)";
     ctx.lineWidth = 0.8;
     ctx.beginPath();
@@ -1329,7 +1419,6 @@
       ctx.fill();
     }
 
-    // 4. Razor left specular gleam + glistening melt-drop bead at tip
     ctx.strokeStyle = "rgba(255, 255, 255, 0.98)";
     ctx.lineWidth = 1.0;
     ctx.beginPath();
@@ -1360,19 +1449,18 @@
     for (var x = padX; x <= w - padX + step; x += step) {
       var cx = Math.min(w - padX, x);
       var u = (cx - padX) / usableW;
-      // Smoothly taper snow over rounded card shoulders so edges NEVER look cut off
       var shoulder = Math.pow(Math.sin(u * Math.PI), 0.3);
       var cornerDip = Math.pow(Math.max(0, Math.abs(u - 0.5) * 2 - 0.84) / 0.16, 2) * (compact ? 4 : 6);
 
-      var backH = (compact ? 9.5 : 14.2) * shoulder * (isSmall ? 0.82 : 1);
+      var backH = (compact ? 9.5 : 14.4) * shoulder * (isSmall ? 0.82 : 1);
       var backWave =
         Math.sin(cx * 0.017 + seed) * (compact ? 2.6 : 4.2) +
         Math.sin(cx * 0.048 + seed * 1.9) * (compact ? 1.5 : 2.3);
 
-      var frontH = (compact ? 6.2 : 9.2) * shoulder * (isSmall ? 0.82 : 1);
+      var frontH = (compact ? 6.4 : 9.4) * shoulder * (isSmall ? 0.82 : 1);
       var frontWave =
-        Math.cos(cx * 0.024 + seed * 0.8) * (compact ? 1.8 : 2.9) +
-        Math.sin(cx * 0.064 + seed * 2.3) * (compact ? 1.1 : 1.7);
+        Math.cos(cx * 0.024 + seed * 0.8) * (compact ? 1.9 : 3.0) +
+        Math.sin(cx * 0.064 + seed * 2.3) * (compact ? 1.1 : 1.8);
 
       var lipDrop = (compact ? 4.2 : 6.2) * shoulder + Math.sin(cx * 0.046 + seed) * 1.8;
 
@@ -1382,19 +1470,17 @@
     }
 
     ctx.save();
-    // 1. Soft Ambient Occlusion shadow cast onto card top bezel beneath snow overhang
     ctx.beginPath();
     ctx.moveTo(botPts[0].x, borderY + 1);
-    for (var s1 = 0; s1 < botPts.length; s1++) ctx.lineTo(botPts[s1].x, botPts[s1].y + 4.8);
+    for (var s1 = 0; s1 < botPts.length; s1++) ctx.lineTo(botPts[s1].x, botPts[s1].y + 5.0);
     ctx.lineTo(botPts[botPts.length - 1].x, borderY + 1);
     ctx.closePath();
-    var shG = ctx.createLinearGradient(0, borderY, 0, borderY + 14);
-    shG.addColorStop(0, "rgba(2, 8, 26, 0.46)");
+    var shG = ctx.createLinearGradient(0, borderY, 0, borderY + 15);
+    shG.addColorStop(0, "rgba(2, 8, 26, 0.48)");
     shG.addColorStop(1, "rgba(2, 8, 26, 0)");
     ctx.fillStyle = shG;
     ctx.fill();
 
-    // 2. Clustered 3D refractive glass icicles hanging below snow overhang
     var icCount = isSmall ? 6 : compact ? 9 : Math.max(13, Math.min(22, Math.floor(usableW / 52)));
     for (var ic = 0; ic < icCount; ic++) {
       var ix = padX + (0.04 + ((ic + 0.18 + rng() * 0.64) / icCount) * 0.92) * usableW;
@@ -1406,7 +1492,6 @@
       drawRingedIcicle(ctx, ix, startY, icLen, (isBig ? 2.7 : 1.9) + rng() * 1.4, rng, sparklesOut);
     }
 
-    // 3. Back snowdrift ridge (cool sunlit high layer)
     ctx.beginPath();
     ctx.moveTo(backTop[0].x, backTop[0].y);
     for (var bt1 = 1; bt1 < backTop.length; bt1++) ctx.lineTo(backTop[bt1].x, backTop[bt1].y);
@@ -1420,7 +1505,6 @@
     ctx.fill();
     applySnowGrainOverlay(ctx, 0.72);
 
-    // 4. Front sculpted overhanging snow pillow with crevice blue shadow + crisp specular ridge
     ctx.beginPath();
     ctx.moveTo(frontTop[0].x, frontTop[0].y);
     for (var ft1 = 1; ft1 < frontTop.length; ft1++) ctx.lineTo(frontTop[ft1].x, frontTop[ft1].y);
@@ -1429,30 +1513,35 @@
 
     var frontSnowG = ctx.createLinearGradient(0, borderY - 10, 0, borderY + 10);
     frontSnowG.addColorStop(0, "rgba(255, 255, 255, 0.99)");
-    frontSnowG.addColorStop(0.42, "rgba(240, 248, 255, 0.98)");
-    frontSnowG.addColorStop(0.76, "rgba(176, 224, 253, 0.94)");
-    frontSnowG.addColorStop(1, "rgba(104, 184, 248, 0.84)");
+    frontSnowG.addColorStop(0.4, "rgba(240, 248, 255, 0.98)");
+    frontSnowG.addColorStop(0.76, "rgba(170, 220, 253, 0.94)");
+    frontSnowG.addColorStop(1, "rgba(96, 176, 246, 0.86)");
     ctx.fillStyle = frontSnowG;
     ctx.fill();
     applySnowGrainOverlay(ctx, 0.84);
 
-    // Soft sculpted wind-hollows inside snowdrift
     ctx.save();
     ctx.clip();
-    for (var g = 0; g < Math.floor(usableW / 12); g++) {
-      var gx = padX + rng() * usableW;
-      var gy = borderY - 6 + rng() * 12;
-      var gr = 2.6 + rng() * 5.2;
-      ctx.fillStyle = g % 2 === 0 ? "rgba(255,255,255,0.68)" : "rgba(125,195,252,0.28)";
+    var foldCount = Math.max(4, Math.floor(usableW / 44));
+    for (var f = 0; f < foldCount; f++) {
+      var fx = padX + ((f + 0.5) / foldCount) * usableW + (rng() - 0.5) * 14;
+      var fy = borderY - 1 + (rng() - 0.5) * 5;
+      var frx = 12 + rng() * 14;
+      var fry = 4 + rng() * 3.5;
+
+      var shadeG = ctx.createLinearGradient(fx - frx, fy - fry, fx + frx, fy + fry);
+      shadeG.addColorStop(0, "rgba(255, 255, 255, 0.72)");
+      shadeG.addColorStop(0.45, "rgba(255, 255, 255, 0.12)");
+      shadeG.addColorStop(1, "rgba(59, 130, 246, 0.24)");
+      ctx.fillStyle = shadeG;
       ctx.beginPath();
-      ctx.ellipse(gx, gy, gr, gr * 0.42, 0, 0, Math.PI * 2);
+      ctx.ellipse(fx, fy, frx, fry, -0.14, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
 
-    // Sunlit white rim on back & front snow crests
     ctx.strokeStyle = "rgba(255, 255, 255, 0.98)";
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.45;
     ctx.beginPath();
     ctx.moveTo(backTop[0].x, backTop[0].y + 0.5);
     for (var t2 = 1; t2 < backTop.length; t2++) ctx.lineTo(backTop[t2].x, backTop[t2].y + 0.5);
@@ -1473,7 +1562,6 @@
       }
     }
 
-    // 5. Graceful draped rim garland tucked beneath snow lip (New Year)
     var bulbs = [];
     if (withGarland) {
       var stamps = getSpruceStamps();
@@ -1489,7 +1577,6 @@
         var mx = (x1 + x2) * 0.5;
         var cy = yAnchor + sag * 1.42;
 
-        // Delicate botanical pine sprigs along the catenary rim swag
         var sprigs = compact ? 10 : 14;
         for (var k = 0; k <= sprigs; k++) {
           var ku = k / sprigs;
@@ -1510,7 +1597,6 @@
           }
         }
 
-        // Delicate gold tinsel thread
         ctx.strokeStyle = "rgba(253, 224, 71, 0.78)";
         ctx.lineWidth = 1.05;
         ctx.beginPath();
@@ -1518,7 +1604,6 @@
         ctx.quadraticCurveTo(mx, cy, x2, yAnchor);
         ctx.stroke();
 
-        // Tiny glossy crimson holly berry at swag crest
         if (s > 0) {
           ctx.fillStyle = "#e11d48";
           ctx.beginPath();
@@ -1544,11 +1629,11 @@
         }
       }
 
-      // Colored light bounce reflected onto the snow ridge above each rim bulb
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
+      var bounceAlpha = isEveningScene() ? 0.44 : 0.3;
       for (var bi0 = 0; bi0 < bulbs.length; bi0++) {
-        stampGlowSprite(ctx, bulbs[bi0].tone, bulbs[bi0].x, bulbs[bi0].y - 6, bulbs[bi0].r * 3.4, 0.3);
+        stampGlowSprite(ctx, bulbs[bi0].tone, bulbs[bi0].x, bulbs[bi0].y - 6.5, bulbs[bi0].r * 3.8, bounceAlpha);
       }
       ctx.restore();
 
@@ -1578,6 +1663,7 @@
   function drawWindowFrostCorners(ctx, w, h, seed, compact, sparklesOut) {
     var rng = makeRng(seed + 77);
     var curCorner = null;
+    var frostBoost = isDeepFrost() ? 1.22 : isThawWeather() ? 0.72 : 1;
     var corners = [
       { ox: 0, oy: 0, sx: 1, sy: 1 },
       { ox: w, oy: 0, sx: -1, sy: 1 },
@@ -1585,21 +1671,19 @@
       { ox: w, oy: h, sx: -1, sy: -1 }
     ];
 
-    // Delicate frosted-glass perimeter mist (never covers text!)
-    var edgeW = Math.min(18, w * 0.03);
+    var edgeW = Math.min(22, w * 0.03 * frostBoost);
     var lG = ctx.createLinearGradient(0, 0, edgeW, 0);
-    lG.addColorStop(0, "rgba(224,242,254,0.22)");
+    lG.addColorStop(0, "rgba(224,242,254," + (0.22 * frostBoost).toFixed(2) + ")");
     lG.addColorStop(1, "rgba(224,242,254,0)");
     ctx.fillStyle = lG;
     ctx.fillRect(0, 0, edgeW, h);
 
     var rG = ctx.createLinearGradient(w, 0, w - edgeW, 0);
-    rG.addColorStop(0, "rgba(224,242,254,0.22)");
+    rG.addColorStop(0, "rgba(224,242,254," + (0.22 * frostBoost).toFixed(2) + ")");
     rG.addColorStop(1, "rgba(224,242,254,0)");
     ctx.fillStyle = rG;
     ctx.fillRect(w - edgeW, 0, edgeW, h);
 
-    // Feathered botanical window-frost fern frond (looks like real frost crystals on cold glass)
     var drawFrostFrond = function (x, y, ang, len, curve, depth) {
       if (depth <= 0 || len < 3.5) return;
       var midAng = ang + curve * 0.48;
@@ -1609,14 +1693,13 @@
       var ex = x + Math.cos(endAng) * len;
       var ey = y + Math.sin(endAng) * len;
 
-      ctx.strokeStyle = "rgba(235, 248, 255, " + (0.08 + depth * 0.11).toFixed(3) + ")";
+      ctx.strokeStyle = "rgba(235, 248, 255, " + Math.min(0.6, (0.08 + depth * 0.11) * frostBoost).toFixed(3) + ")";
       ctx.lineWidth = Math.max(0.32, depth * 0.32);
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.quadraticCurveTo(cx, cy, ex, ey);
       ctx.stroke();
 
-      // Fine crystalline barbs along the frond
       if (depth >= 2) {
         var barbs = depth === 3 ? 6 : 4;
         for (var b = 1; b <= barbs; b++) {
@@ -1626,7 +1709,7 @@
           var by = omb * omb * y + 2 * omb * bu * cy + bu * bu * ey;
           var bLen = len * (0.34 - bu * 0.16) * (0.75 + rng() * 0.4);
           var bAng = ang + curve * bu;
-          ctx.strokeStyle = "rgba(224, 244, 255, " + (0.1 + (1 - bu) * 0.16).toFixed(3) + ")";
+          ctx.strokeStyle = "rgba(224, 244, 255, " + Math.min(0.45, (0.1 + (1 - bu) * 0.16) * frostBoost).toFixed(3) + ")";
           ctx.lineWidth = 0.45;
           ctx.beginPath();
           ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(bAng + 0.85) * bLen, by + Math.sin(bAng + 0.85) * bLen);
@@ -1680,8 +1763,8 @@
       drawMicroCrack(cx, cy, ca + (rng() - 0.5) * 0.35, len * 0.58, depth - 1);
     };
 
-    var reach = Math.max(54, Math.min(compact ? 104 : 132, Math.min(w, h) * (compact ? 0.24 : 0.27)));
-    var frondAngles = [0.14, 0.42, 0.72, 1.04, 1.36];
+    var reach = Math.max(54, Math.min(compact ? 112 : 148, Math.min(w, h) * (compact ? 0.25 : 0.28) * frostBoost));
+    var frondAngles = isDeepFrost() ? [0.12, 0.36, 0.62, 0.88, 1.15, 1.4] : [0.14, 0.42, 0.72, 1.04, 1.36];
 
     for (var ci = 0; ci < corners.length; ci++) {
       var co = corners[ci];
@@ -1693,8 +1776,8 @@
       ctx.scale(co.sx, co.sy);
 
       var fog = ctx.createRadialGradient(0, 0, 2, 0, 0, lr * 1.18);
-      fog.addColorStop(0, "rgba(236, 248, 255, 0.48)");
-      fog.addColorStop(0.34, "rgba(186, 230, 253, 0.2)");
+      fog.addColorStop(0, "rgba(236, 248, 255, " + Math.min(0.62, 0.48 * frostBoost).toFixed(2) + ")");
+      fog.addColorStop(0.34, "rgba(186, 230, 253, " + Math.min(0.3, 0.2 * frostBoost).toFixed(2) + ")");
       fog.addColorStop(0.72, "rgba(147, 197, 253, 0.05)");
       fog.addColorStop(1, "rgba(147, 197, 253, 0)");
       ctx.fillStyle = fog;
@@ -1704,7 +1787,6 @@
       ctx.closePath();
       ctx.fill();
 
-      // Delicate crystalline prism facets right at the glass corner
       for (var fc = 0; fc < 5; fc++) {
         var fa = (fc + 0.3 + rng() * 0.4) * (Math.PI * 0.5 / 5);
         var fd = lr * (0.08 + rng() * 0.24);
@@ -1726,8 +1808,7 @@
         ctx.stroke();
       }
 
-      // Fine hoarfrost crystalline stipple
-      var grains = Math.floor(lr * 2.5);
+      var grains = Math.floor(lr * 2.5 * frostBoost);
       for (var g = 0; g < grains; g++) {
         var dist = Math.pow(rng(), 1.85) * lr;
         var a = rng() * Math.PI * 0.5;
@@ -1927,10 +2008,6 @@
     }
   }
 
-  /* ========================================================================
-     5. Surface Controller (Unclipped Corner Trees Behind Text + Sculpted Cap)
-     ======================================================================== */
-
   function createSurfaceController(host, config) {
     if (!host) return null;
 
@@ -1972,7 +2049,7 @@
     }
 
     var artCtx = null, glintCtx = null, capCtx = null;
-    var capStaticBuf = null;
+    var artStaticBuf = null, capStaticBuf = null;
     try {
       artCtx = artCanvas.getContext("2d");
       glintCtx = glintCanvas.getContext("2d");
@@ -1980,9 +2057,9 @@
     } catch (_) { return null; }
     if (!artCtx || !glintCtx || !capCtx) return null;
 
-    var w = 0, h = 0, cw = 0, ch = 0, dpr = 1, lastSpawn = 0;
-    var sparkles = [], capSparkles = [], snowTwinkles = [], capBulbs = [], bgTrees = [], drops = [];
-    var cursorX = -999, cursorY = -999, isHovered = false, isVisible = true;
+    var w = 0, h = 0, cw = 0, ch = 0, dpr = 1, lastSpawn = 0, lastThawAdd = 0, nextDripAt = 0;
+    var sparkles = [], capSparkles = [], snowTwinkles = [], capBulbs = [], bgTrees = [], drops = [], meltSpots = [], thawDrips = [];
+    var cursorX = -999, cursorY = -999, isHovered = false, isVisible = true, frostDirty = false;
 
     var paintStaticCapGlow = function () {
       if (!capStaticBuf || !cw || !ch) return;
@@ -1991,12 +2068,36 @@
       if (capBulbs.length > 0) {
         capCtx.save();
         capCtx.globalCompositeOperation = "lighter";
+        var baseA = isEveningScene() ? 0.78 : 0.64;
         for (var b = 0; b < capBulbs.length; b++) {
           var bl = capBulbs[b];
-          stampGlowSprite(capCtx, bl.tone, bl.x, bl.y, bl.r * 3.8, 0.66);
+          stampGlowSprite(capCtx, bl.tone, bl.x, bl.y, bl.r * 3.8, baseA);
         }
         capCtx.restore();
       }
+    };
+
+    var compositeFrostWithMelt = function () {
+      if (!artStaticBuf || !w || !h) return;
+      artCtx.clearRect(0, 0, w, h);
+      artCtx.drawImage(artStaticBuf, 0, 0, w, h);
+
+      if (meltSpots.length === 0) return;
+
+      artCtx.save();
+      artCtx.globalCompositeOperation = "destination-out";
+      for (var i = 0; i < meltSpots.length; i++) {
+        var ms = meltSpots[i];
+        var mg = artCtx.createRadialGradient(ms.x, ms.y, ms.r * 0.25, ms.x, ms.y, ms.r);
+        mg.addColorStop(0, "rgba(0,0,0," + (ms.life * 0.92).toFixed(3) + ")");
+        mg.addColorStop(0.68, "rgba(0,0,0," + (ms.life * 0.55).toFixed(3) + ")");
+        mg.addColorStop(1, "rgba(0,0,0,0)");
+        artCtx.fillStyle = mg;
+        artCtx.beginPath();
+        artCtx.arc(ms.x, ms.y, ms.r, 0, Math.PI * 2);
+        artCtx.fill();
+      }
+      artCtx.restore();
     };
 
     var renderStaticArt = function () {
@@ -2018,6 +2119,12 @@
       artCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       artCtx.clearRect(0, 0, w, h);
 
+      artStaticBuf = doc.createElement("canvas");
+      artStaticBuf.width = artCanvas.width;
+      artStaticBuf.height = artCanvas.height;
+      var asCtx = artStaticBuf.getContext("2d");
+      if (asCtx) asCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
       glintCanvas.width = Math.floor(w * dpr);
       glintCanvas.height = Math.floor(h * dpr);
       glintCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2025,7 +2132,7 @@
 
       var capRect = capCanvas.getBoundingClientRect();
       cw = Math.max(10, Math.floor(capRect.width || w + 4));
-      ch = Math.max(30, Math.floor(capRect.height || (config.compact ? 54 : 68)));
+      ch = Math.max(30, Math.floor(capRect.height || (config.compact ? 56 : 70)));
       capCanvas.width = Math.floor(cw * dpr);
       capCanvas.height = Math.floor(ch * dpr);
       capCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -2042,10 +2149,14 @@
       snowTwinkles = [];
       capBulbs = [];
       bgTrees = [];
+      meltSpots = [];
+      thawDrips = [];
+      frostDirty = false;
 
       if (activeSeason === "winter" || activeSeason === "newyear") {
-        if (!config.lightTopOnly) {
-          drawWindowFrostCorners(artCtx, w, h, config.seed, config.compact, sparkles);
+        if (!config.lightTopOnly && asCtx) {
+          drawWindowFrostCorners(asCtx, w, h, config.seed, config.compact, sparkles);
+          artCtx.drawImage(artStaticBuf, 0, 0, w, h);
         }
         if (csCtx) {
           capBulbs = drawTopEdgeSnowAndGarland(
@@ -2060,14 +2171,14 @@
         capCanvas.classList.add("is-ready");
       } else {
         capCanvas.classList.remove("is-ready");
-        if (!config.lightTopOnly) {
-          if (activeSeason === "spring") drawSpringBlossomCorners(artCtx, w, h, config.seed);
-          else if (activeSeason === "summer") drawSummerDewAndFoliage(artCtx, w, h, config.seed, sparkles);
-          else if (activeSeason === "autumn") drawAutumnLeafCorners(artCtx, w);
+        if (!config.lightTopOnly && asCtx) {
+          if (activeSeason === "spring") drawSpringBlossomCorners(asCtx, w, h, config.seed);
+          else if (activeSeason === "summer") drawSummerDewAndFoliage(asCtx, w, h, config.seed, sparkles);
+          else if (activeSeason === "autumn") drawAutumnLeafCorners(asCtx, w);
+          artCtx.drawImage(artStaticBuf, 0, 0, w, h);
         }
       }
 
-      // 100% UNCLIPPED complete 3D spruce trees placed cleanly inside card margins!
       if (treeCanvas && treeCtx) {
         treeCanvas.width = Math.floor(w * dpr);
         treeCanvas.height = Math.floor(h * dpr);
@@ -2109,7 +2220,7 @@
     var needsLiveLoop = function () {
       if (!isAnimActive() || !isVisible || doc.hidden) return false;
       if (isHighActive()) {
-        return drops.length > 0 || isHovered || capBulbs.length > 0 || capSparkles.length > 0 || snowTwinkles.length > 0 || (bgTrees.length > 0 && activeSeason === "newyear");
+        return drops.length > 0 || meltSpots.length > 0 || thawDrips.length > 0 || isHovered || capBulbs.length > 0 || capSparkles.length > 0 || snowTwinkles.length > 0 || (bgTrees.length > 0 && activeSeason === "newyear");
       }
       return capBulbs.length > 0;
     };
@@ -2124,6 +2235,7 @@
 
       var t = ts * 0.001;
       var high = isHighActive();
+      var eveBoost = isEveningScene() ? 1.22 : 1;
 
       if (capStaticBuf && (activeSeason === "newyear" || activeSeason === "winter")) {
         capCtx.clearRect(0, 0, cw, ch);
@@ -2140,10 +2252,10 @@
             var bd = Math.sqrt(bdx * bdx + bdy * bdy);
             if (bd < 95) boost = (1 - bd / 95) * 0.65;
           }
-          var hr = bl.r * (3.0 + (pulse + boost) * 2.8);
-          stampGlowSprite(capCtx, bl.tone, bl.x, bl.y, hr, 0.52 + (pulse + boost) * 0.42);
+          var hr = bl.r * (3.0 + (pulse + boost) * 2.8) * eveBoost;
+          stampGlowSprite(capCtx, bl.tone, bl.x, bl.y, hr, (0.52 + (pulse + boost) * 0.42) * eveBoost);
           if (high && pulse + boost > 0.85) {
-            stampFlareSprite(capCtx, bl.tone, bl.x, bl.y, bl.r * 9.0, (pulse + boost - 0.85) * 2.8);
+            stampFlareSprite(capCtx, bl.tone, bl.x, bl.y, bl.r * 9.0 * eveBoost, (pulse + boost - 0.85) * 2.8);
           }
         }
 
@@ -2175,6 +2287,20 @@
                 drawStarGlint(capCtx, csp.x, csp.y, csp.r * (0.85 + glintAmt * 1.15), "rgba(240,249,255," + glintAmt.toFixed(3) + ")", 8);
               }
             }
+
+            if (isThawWeather() && ts > nextDripAt) {
+              nextDripAt = ts + 2200 + Math.random() * 3400;
+              var pick = capSparkles[Math.floor(Math.random() * capSparkles.length)];
+              if (pick) {
+                thawDrips.push({
+                  x: pick.x,
+                  y: pick.y,
+                  vy: 0.25,
+                  r: 1.55 + Math.random() * 0.65,
+                  life: 1
+                });
+              }
+            }
           }
         }
         capCtx.restore();
@@ -2183,6 +2309,57 @@
       if (!high) return;
 
       glintCtx.clearRect(0, 0, w, h);
+
+      if (thawDrips.length > 0) {
+        var aliveDrips = [];
+        for (var td = 0; td < thawDrips.length; td++) {
+          var dr = thawDrips[td];
+          dr.y += dr.vy;
+          dr.vy = Math.min(4.2, dr.vy + 0.14);
+          dr.life -= 0.016;
+          if (dr.life > 0.04 && dr.y < h + 10) {
+            var gy = dr.y - (config.compact ? 18 : 22);
+            if (gy > 0) {
+              glintCtx.fillStyle = "rgba(224, 242, 254, " + (dr.life * 0.86).toFixed(3) + ")";
+              glintCtx.beginPath();
+              glintCtx.ellipse(dr.x, gy, dr.r * 0.85, dr.r * 1.65, 0, 0, Math.PI * 2);
+              glintCtx.fill();
+              glintCtx.fillStyle = "rgba(255, 255, 255, " + dr.life.toFixed(3) + ")";
+              glintCtx.beginPath();
+              glintCtx.arc(dr.x - 0.35, gy - dr.r * 0.5, dr.r * 0.38, 0, Math.PI * 2);
+              glintCtx.fill();
+            }
+            aliveDrips.push(dr);
+          }
+        }
+        thawDrips = aliveDrips;
+      }
+
+      if (!config.lightTopOnly && (meltSpots.length > 0 || frostDirty)) {
+        var nextMelt = [];
+        for (var mi = 0; mi < meltSpots.length; mi++) {
+          var ms = meltSpots[mi];
+          ms.r = Math.min(ms.maxR, ms.r + 0.75);
+          ms.life -= 0.0042;
+          if (ms.life > 0.02) nextMelt.push(ms);
+        }
+        meltSpots = nextMelt;
+        compositeFrostWithMelt();
+        frostDirty = meltSpots.length > 0;
+
+        if (meltSpots.length > 0) {
+          glintCtx.save();
+          for (var mr = 0; mr < meltSpots.length; mr++) {
+            var msp = meltSpots[mr];
+            glintCtx.strokeStyle = "rgba(186, 230, 253, " + (msp.life * 0.28).toFixed(3) + ")";
+            glintCtx.lineWidth = 1.25;
+            glintCtx.beginPath();
+            glintCtx.arc(msp.x, msp.y, msp.r * 0.88, 0, Math.PI * 2);
+            glintCtx.stroke();
+          }
+          glintCtx.restore();
+        }
+      }
 
       if (treeCtx && bgTrees.length > 0 && activeSeason === "newyear") {
         treeCtx.clearRect(0, 0, w, h);
@@ -2237,7 +2414,7 @@
 
     var loopTask = registerLoopTask(tickLive, function () {
       if (!isHighActive()) return 56;
-      return isHovered || drops.length > 0 ? 0 : 40;
+      return isHovered || drops.length > 0 || meltSpots.length > 0 || thawDrips.length > 0 ? 0 : 40;
     });
 
     var wake = function () {
@@ -2290,7 +2467,16 @@
         cursorY = e.clientY - rect.top;
         isHovered = true;
         wake();
+
         var now = performance.now();
+        var inCorner = (cursorX <= 128 || cursorX >= rect.width - 128) && (cursorY <= 128 || cursorY >= rect.height - 128);
+        if (!config.lightTopOnly && (activeSeason === "winter" || activeSeason === "newyear") && inCorner && now - lastThawAdd > 75) {
+          lastThawAdd = now;
+          meltSpots.push({ x: cursorX, y: cursorY, r: 12, maxR: 34 + Math.random() * 14, life: 1 });
+          if (meltSpots.length > 14) meltSpots = meltSpots.slice(meltSpots.length - 14);
+          frostDirty = true;
+        }
+
         if (now - lastSpawn > 105 && (cursorY <= 28 || (cursorY <= 72 && (cursorX <= 104 || cursorX >= rect.width - 104)))) {
           lastSpawn = now;
           spawnShake(cursorX, cursorY);
@@ -2320,31 +2506,23 @@
       sync: function () {
         loopTask.stop();
         drops = [];
+        meltSpots = [];
+        thawDrips = [];
         renderStaticArt();
         wake();
       }
     };
   }
-
-  /* ========================================================================
-     6. Unclipped Masterpiece Header Border Garland (v7.0):
-        - 24px Top Headroom inside Canvas: ZERO sliced bows, snow, or needles!
-        - 8 Natural Botanical Siberian Spruce Stamps (zero oval/caterpillar look)
-        - Sculpted Irregular Gravity-Draped Snow Powder (zero oval jellybeans!)
-        - Pleated Crimson Velvet Bows, Serrated Holly Leaves, 3D Pinecones,
-          Blown-Glass Ornaments, Metallic Gold Ribbon & Fluted C9 Bulbs
-        - Coupled Spring-Chain Wave Physics + Traveling Golden Shimmer + Sparks
-     ======================================================================== */
-
   function buildGarlandController() {
     var header = doc.querySelector(".site-header");
     if (!header) return null;
 
     var container = null, canvas = null, ctx = null, staticBuf = null;
-    var w = 0, h = 118, dpr = 1;
+    var w = 0, h = 128, dpr = 1;
     var bulbs = [], icicleGlints = [], ribbonTwinkles = [], sparks = [];
     var lastTs = 0, lastMoveX = 0, lastMoveTs = 0;
-    var hoverX = -999, hoverY = -999, pointerBound = false;
+    var hoverX = -999, hoverY = -999, pointerBound = false, scrollBound = false;
+    var lastScrollY = win.scrollY || 0, lastScrollTs = 0;
 
     var drawPleatedVelvetBow = function (c, jx, jy, sc) {
       c.save();
@@ -2356,7 +2534,6 @@
       drawHollyLeaf(c, -1, -2, -2.5, 0.72);
       drawHollyLeaf(c, 1, -2, -0.64, 0.72);
 
-      // Flowing crimson tails with golden piping
       c.fillStyle = "#9f1239";
       c.beginPath();
       c.moveTo(-2, 2);
@@ -2374,7 +2551,6 @@
       c.closePath();
       c.fill();
 
-      // Volumetric crimson velvet loops (fit cleanly inside 24px top headroom!)
       var lG = c.createLinearGradient(-14, -7, 0, 5);
       lG.addColorStop(0, "#fda4af");
       lG.addColorStop(0.32, "#e11d48");
@@ -2401,7 +2577,6 @@
       c.closePath();
       c.fill();
 
-      // Gold piping & interior velvet pleat highlights
       c.strokeStyle = "rgba(254, 240, 138, 0.86)";
       c.lineWidth = 0.85;
       c.beginPath();
@@ -2409,7 +2584,6 @@
       c.moveTo(11.8, 0.2); c.quadraticCurveTo(6.5, -3.0, 2, 0.2);
       c.stroke();
 
-      // 3 glossy 3D holly berries nestled in velvet knot
       var berries = [{ dx: -3.6, dy: 1.8 }, { dx: 3.6, dy: 1.8 }, { dx: 0, dy: -1.6 }];
       for (var bo = 0; bo < berries.length; bo++) {
         var rx = berries[bo].dx, ry = berries[bo].dy;
@@ -2434,8 +2608,8 @@
       var arches = isSmall ? 2 : isMobile ? 3 : sw < 1140 ? 4 : 5;
       var archW = sw / arches;
       var sag = isSmall ? 12 : isMobile ? 16 : 24;
-      // Generous top headroom matching CSS top: calc(100% - 22px) -> ZERO top slicing!
       var topY = isSmall ? 14 : isMobile ? 16 : 24;
+      var ornKinds = ["snowflake", "bauble", "icicle", "cone"];
       bulbs = [];
       ribbonTwinkles = [];
 
@@ -2447,7 +2621,6 @@
         var mx = (x1 + x2) * 0.5;
         var cy = topY + sag * 1.82;
 
-        // Soft diffused shadow beneath evergreen bough for realistic 3D lift
         sCtx.save();
         sCtx.shadowColor = "rgba(4, 18, 28, 0.34)";
         sCtx.shadowBlur = isMobile ? 7 : 13;
@@ -2461,7 +2634,6 @@
         sCtx.stroke();
         sCtx.restore();
 
-        // 3 lush botanical passes using all 8 randomized Siberian spruce sprig stamps
         for (var pass = 0; pass < 3; pass++) {
           for (var i = 0; i <= steps; i++) {
             var u = i / steps;
@@ -2492,7 +2664,6 @@
           }
         }
 
-        // Natural irregular gravity-settled snow clumps along upper arch contour (NO oval jellybeans!)
         if (!isSmall) {
           var clumps = isMobile ? 3 : 4;
           for (var cl = 0; cl < clumps; cl++) {
@@ -2514,7 +2685,6 @@
           }
         }
 
-        // Woven metallic gold-edged satin ribbon spiraling gracefully through the arch
         sCtx.save();
         var ribGrad = sCtx.createLinearGradient(x1, topY, x2, cy);
         ribGrad.addColorStop(0, "#b45309");
@@ -2540,7 +2710,6 @@
         sCtx.stroke();
         sCtx.restore();
 
-        // Blown-glass miniature ornaments tucked into the evergreen arch
         if (!isSmall) {
           var miniOrns = isMobile ? 2 : 3;
           for (var mo = 0; mo < miniOrns; mo++) {
@@ -2550,11 +2719,10 @@
             var moy = omm * omm * topY + 2 * omm * mou * cy + mou * mou * topY + (mo % 2 === 0 ? -1 : 3.5);
             var mor = isMobile ? 4.4 : 5.8;
             var mTone = (a + mo) % 3 === 0 ? "ruby" : (a + mo) % 3 === 1 ? "gold" : "ice";
-            drawGlassBauble(sCtx, mox, moy, mor, mTone, true);
+            drawVintageOrnament(sCtx, mox, moy, mor, mTone, ornKinds[(a + mo) % ornKinds.length]);
           }
         }
 
-        // Twisted evergreen electrical cord + hanging fluted vintage C9 bulbs
         var perArch = isSmall ? 3 : isMobile ? 4 : 5;
         var prevBx = x1, prevBy = topY + 2;
         sCtx.strokeStyle = "rgba(6, 28, 18, 0.88)";
@@ -2591,7 +2759,6 @@
         sCtx.stroke();
       }
 
-      // Arch crest clusters: frosted pinecones + holly leaves + pleated crimson velvet bows (100% unclipped!)
       for (var j = 1; j < arches; j++) {
         var jx = j * archW;
         var jy = topY + (isMobile ? 2 : 3);
@@ -2608,7 +2775,6 @@
       var topY = isMobile ? 14 : 22;
       icicleGlints = [];
 
-      // Sculpted frosty snow shelf right along header border
       var sTop = [], sBot = [];
       var step = 10;
       for (var x = 0; x <= sw + step; x += step) {
@@ -2626,14 +2792,33 @@
       }
     };
 
-    var drawRibbedVintageBulb = function (c, b, intensity, showFlare) {
+    var drawRibbedVintageBulb = function (c, b, intensity, showFlare, showCone) {
       var pal = BULB_PAL[b.tone] || BULB_PAL.gold;
       var sc = b.scale;
+      var eveMul = isEveningScene() ? 1.24 : 1;
 
       c.save();
       c.translate(b.x, b.y);
       c.rotate(b.angle * (Math.PI / 180));
       c.scale(sc, sc);
+
+      if (showCone) {
+        c.save();
+        c.globalCompositeOperation = "lighter";
+        var coneG = c.createLinearGradient(0, 16, 0, 62);
+        coneG.addColorStop(0, "rgba(" + pal.rgb + "," + (0.14 + intensity * 0.16).toFixed(3) + ")");
+        coneG.addColorStop(0.55, "rgba(" + pal.rgb + "," + (0.04 + intensity * 0.06).toFixed(3) + ")");
+        coneG.addColorStop(1, "rgba(" + pal.rgb + ",0)");
+        c.fillStyle = coneG;
+        c.beginPath();
+        c.moveTo(-5, 16);
+        c.lineTo(-24, 62);
+        c.lineTo(24, 62);
+        c.lineTo(5, 16);
+        c.closePath();
+        c.fill();
+        c.restore();
+      }
 
       var sockG = c.createLinearGradient(-3.8, 0, 3.8, 0);
       sockG.addColorStop(0, "#0f172a");
@@ -2650,7 +2835,6 @@
       c.fillStyle = brassG;
       c.fillRect(-3.8, 5.4, 7.6, 1.8);
 
-      // Rich jewel-toned fluted C9 glass bulb
       var bodyG = c.createRadialGradient(-2.0, 14, 1.0, 0, 17, 13);
       bodyG.addColorStop(0, pal.core);
       bodyG.addColorStop(0.36, pal.mid);
@@ -2665,7 +2849,6 @@
       c.closePath();
       c.fill();
 
-      // Subtle vertical glass flute ribs
       c.strokeStyle = "rgba(255, 255, 255, 0.26)";
       c.lineWidth = 0.72;
       c.beginPath();
@@ -2673,7 +2856,6 @@
       c.moveTo(2.1, 7.8);  c.quadraticCurveTo(4.0, 15.5, 0.4, 25.4);
       c.stroke();
 
-      // Glowing coiled tungsten filament
       c.strokeStyle = "rgba(255, 255, 245, " + (0.78 + intensity * 0.22).toFixed(2) + ")";
       c.lineWidth = 1.15;
       c.beginPath();
@@ -2683,18 +2865,16 @@
       c.lineTo(1.3, 9.2);
       c.stroke();
 
-      // Crisp curved specular highlight
       c.fillStyle = "rgba(255, 255, 255, 0.88)";
       c.beginPath();
       c.ellipse(-2.9, 13.8, 1.4, 3.8, 0.22, 0, Math.PI * 2);
       c.fill();
 
-      // Crisp jewel additive optical bloom + upward colored reflection on spruce needles
       c.globalCompositeOperation = "lighter";
-      stampGlowSprite(c, b.tone, 0, 16, 18 + intensity * 16, 0.52 + intensity * 0.42);
-      stampGlowSprite(c, b.tone, 0, -6, 19, 0.2 + intensity * 0.26);
+      stampGlowSprite(c, b.tone, 0, 16, (18 + intensity * 16) * eveMul, (0.52 + intensity * 0.42) * eveMul);
+      stampGlowSprite(c, b.tone, 0, -6, 19 * eveMul, (0.2 + intensity * 0.28) * eveMul);
       if (showFlare && intensity > 0.68) {
-        stampFlareSprite(c, b.tone, 0, 16, 34 + intensity * 24, (intensity - 0.68) * 2.2);
+        stampFlareSprite(c, b.tone, 0, 16, (34 + intensity * 24) * eveMul, (intensity - 0.68) * 2.3);
       }
 
       c.restore();
@@ -2706,7 +2886,7 @@
       if (!rect.width) return;
       dpr = getTargetDpr();
       w = Math.floor(rect.width);
-      h = Math.floor(rect.height) || 118;
+      h = Math.floor(rect.height) || 128;
 
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
@@ -2739,11 +2919,12 @@
       var dt = lastTs ? Math.min(0.032, Math.max(0.004, (now - lastTs) / 1000)) : 0.016;
       lastTs = now;
       var high = isHighActive();
+      var evening = isEveningScene();
 
       if (activeSeason === "newyear") {
-        // Coupled spring-chain wave propagation + gentle ambient winter breeze
-        if (!isStaticPass && high && bulbs.length > 0) {
-          var breeze = Math.sin(t * 0.85) * 3.0 + Math.sin(t * 2.05) * 1.4;
+        if (!isStaticPass && isAnimActive() && bulbs.length > 0) {
+          var windForce = (liveWeather.ready ? Math.min(8, liveWeather.wind * 0.45) : 1.5);
+          var breeze = (Math.sin(t * 0.85) * 2.6 + Math.sin(t * 2.05) * 1.2) * (0.65 + windForce * 0.18);
           for (var k = 0; k < bulbs.length; k++) {
             var bk = bulbs[k];
             var neighborPull = 0;
@@ -2753,6 +2934,8 @@
           }
           for (var m = 0; m < bulbs.length; m++) {
             bulbs[m].angle += bulbs[m].vel * dt;
+            if (bulbs[m].angle > 28) bulbs[m].angle = 28;
+            if (bulbs[m].angle < -28) bulbs[m].angle = -28;
             bulbs[m].boost = Math.max(0, bulbs[m].boost - dt * 1.2);
           }
         } else if (isStaticPass) {
@@ -2763,7 +2946,6 @@
           }
         }
 
-        // Subtle traveling shimmer wave along the gold ribbon
         if (high && !isStaticPass && ribbonTwinkles.length > 0) {
           ctx.save();
           ctx.globalCompositeOperation = "lighter";
@@ -2781,7 +2963,7 @@
           var b = bulbs[i];
           var wave = 0.2 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.6 - i * 0.55), 3);
           var breath = isStaticPass ? 0.56 : 0.3 + 0.44 * Math.pow(0.5 + 0.5 * Math.sin(t * b.speed + b.phase), 2) + wave;
-          drawRibbedVintageBulb(ctx, b, Math.min(1, breath + b.boost), high && !isStaticPass);
+          drawRibbedVintageBulb(ctx, b, Math.min(1, breath + b.boost), high && !isStaticPass, evening && !isStaticPass && (high || i % 2 === 0));
         }
 
         if (high && sparks.length > 0) {
@@ -2827,10 +3009,9 @@
     };
 
     var isSwinging = function () {
-      if (!isHighActive()) return false;
       if (sparks.length > 0 || hoverX > -100) return true;
       for (var i = 0; i < bulbs.length; i++) {
-        if (Math.abs(bulbs[i].angle) > 0.35 || Math.abs(bulbs[i].vel) > 0.8 || bulbs[i].boost > 0.02) {
+        if (Math.abs(bulbs[i].angle) > 0.38 || Math.abs(bulbs[i].vel) > 1.0 || bulbs[i].boost > 0.02) {
           return true;
         }
       }
@@ -2850,7 +3031,7 @@
     };
 
     var loopTask = registerLoopTask(loop, function () {
-      if (!isHighActive()) return 50;
+      if (!isHighActive()) return isSwinging() ? 24 : 52;
       return isSwinging() ? 0 : 32;
     });
 
@@ -2867,7 +3048,7 @@
       b.vel = Math.max(-340, Math.min(340, b.vel + vel));
       b.boost = Math.max(b.boost, boostVal);
 
-      if (emitSparks) {
+      if (emitSparks && isHighActive()) {
         var pal = BULB_PAL[b.tone] || BULB_PAL.gold;
         for (var k = 0; k < 10; k++) {
           var isFrost = k >= 6;
@@ -2887,6 +3068,28 @@
         if (sparks.length > 90) sparks = sparks.slice(sparks.length - 90);
       }
       wake();
+    };
+
+    var bindScrollInertia = function () {
+      if (scrollBound) return;
+      scrollBound = true;
+      win.addEventListener("scroll", function () {
+        if (!container || !isAnimActive() || doc.hidden || activeSeason !== "newyear" || bulbs.length === 0) return;
+        var now = performance.now();
+        var curY = win.scrollY || 0;
+        var dy = curY - lastScrollY;
+        var dtMs = now - lastScrollTs;
+        lastScrollY = curY;
+        lastScrollTs = now;
+        if (dtMs > 260 || Math.abs(dy) < 2) return;
+
+        var impulse = Math.max(-135, Math.min(135, dy * 1.45));
+        for (var i = 0; i < bulbs.length; i++) {
+          var phaseWave = Math.sin(i * 0.95 + curY * 0.015);
+          bulbs[i].vel = Math.max(-240, Math.min(240, bulbs[i].vel + impulse * (0.45 + 0.55 * phaseWave)));
+        }
+        wake();
+      }, { passive: true });
     };
 
     var bindPassivePointer = function () {
@@ -2940,6 +3143,7 @@
         try { ctx = canvas.getContext("2d"); } catch (_) { ctx = null; }
         header.appendChild(container);
         bindPassivePointer();
+        bindScrollInertia();
       }
       rebuildStatic();
       wake();
@@ -2971,15 +3175,6 @@
     };
   }
 
-  /* ========================================================================
-     7. Footer Masterpiece Holiday Diorama (.site-footer):
-        - Distant Moonlit Snow Ridge + Mid Snow Shelf + Foreground Crystalline
-          Snowbank wrapping smoothly around gift bases
-        - Left & Right Unclipped Miniature Spruce Trees + 5 Luxury 2.5D Gift
-          Box Styles + Pinecones + Blown-Glass Baubles + Glowing Lanterns
-        - Draped Warm Fairy-Light Wire + Live Shimmering Snow Crystals & Motes
-     ======================================================================== */
-
   function buildFooterGiftsController() {
     var footer = doc.querySelector(".site-footer");
     if (!footer) return null;
@@ -3001,27 +3196,27 @@
     var fairyLights = [];
     var snowSparkles = [];
     var footerMotes = [];
+    var lanterns = [];
 
     var drawMiniLantern = function (c, x, baseY, sc) {
       c.save();
       c.translate(x, baseY);
       c.scale(sc, sc);
 
-      // Soft warm glow pool cast onto snow below lantern
-      var pool = c.createRadialGradient(0, -4, 2, 0, -4, 34);
-      pool.addColorStop(0, "rgba(254, 240, 138, 0.34)");
-      pool.addColorStop(0.55, "rgba(251, 191, 36, 0.12)");
+      var poolR = isEveningScene() ? 46 : 34;
+      var poolA = isEveningScene() ? 0.46 : 0.32;
+      var pool = c.createRadialGradient(0, -4, 2, 0, -4, poolR);
+      pool.addColorStop(0, "rgba(254, 240, 138, " + poolA + ")");
+      pool.addColorStop(0.55, "rgba(251, 191, 36, " + (poolA * 0.38).toFixed(2) + ")");
       pool.addColorStop(1, "rgba(251, 191, 36, 0)");
       c.fillStyle = pool;
       c.beginPath();
-      c.ellipse(0, 0, 32, 10, 0, 0, Math.PI * 2);
+      c.ellipse(0, 0, poolR, 12, 0, 0, Math.PI * 2);
       c.fill();
 
-      // Base plinth
       c.fillStyle = "#1e293b";
       c.fillRect(-7, -3, 14, 3);
 
-      // Warm glass chamber
       var gG = c.createRadialGradient(0, -12, 1, 0, -12, 8);
       gG.addColorStop(0, "#ffffff");
       gG.addColorStop(0.42, "#fef08a");
@@ -3029,7 +3224,6 @@
       c.fillStyle = gG;
       c.fillRect(-5.2, -19, 10.4, 16);
 
-      // Dark forged iron frame mullions
       c.strokeStyle = "#0f172a";
       c.lineWidth = 1.4;
       c.strokeRect(-5.5, -19, 11, 16);
@@ -3037,7 +3231,6 @@
       c.moveTo(0, -19); c.lineTo(0, -3);
       c.stroke();
 
-      // Pagoda cap & hanging ring
       c.fillStyle = "#0f172a";
       c.beginPath();
       c.moveTo(-7.5, -19);
@@ -3052,7 +3245,6 @@
       c.arc(0, -27.5, 2.2, 0, Math.PI * 2);
       c.stroke();
 
-      // Small snow tuft on lantern roof
       c.fillStyle = "rgba(248, 252, 255, 0.94)";
       c.beginPath();
       c.moveTo(-6, -20.2);
@@ -3088,13 +3280,15 @@
       ctx.drawImage(staticBuf, 0, 0, w, h);
 
       var high = isHighActive();
+      var evening = isEveningScene();
+      var eveMul = evening ? 1.25 : 1;
 
-      // Soft ambient floating winter dust motes in dark footer sky
       if (high && !isStaticPass && footerMotes.length > 0) {
         ctx.save();
+        var windDrift = liveWeather.ready ? Math.min(0.8, liveWeather.wind * 0.045) : 0.1;
         for (var m = 0; m < footerMotes.length; m++) {
           var mo = footerMotes[m];
-          mo.x += mo.vx + Math.sin(t * 0.9 + mo.phase) * 0.14;
+          mo.x += mo.vx + windDrift + Math.sin(t * 0.9 + mo.phase) * 0.14;
           mo.y += mo.vy;
           if (mo.y > h - 18) { mo.y = -4; mo.x = Math.random() * w; }
           if (mo.x > w + 6) mo.x = -4;
@@ -3108,21 +3302,31 @@
         ctx.restore();
       }
 
+      if (activeSeason === "newyear" && evening && !isStaticPass && lanterns.length > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (var li = 0; li < lanterns.length; li++) {
+          var ln = lanterns[li];
+          var flk = 0.75 + 0.25 * Math.sin(t * 4.2 + li * 2.3);
+          stampGlowSprite(ctx, "gold", ln.x, ln.y, 44 * ln.sc * flk, 0.36 * flk);
+        }
+        ctx.restore();
+      }
+
       if (activeSeason === "newyear" && fairyLights.length > 0) {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         for (var i = 0; i < fairyLights.length; i++) {
           var fl = fairyLights[i];
           var pulse = isStaticPass ? 0.66 : 0.36 + 0.64 * Math.pow(0.5 + 0.5 * Math.sin(t * fl.speed + fl.phase), 2);
-          stampGlowSprite(ctx, fl.tone, fl.x, fl.y, fl.r * (2.6 + pulse * 2.5), 0.52 + pulse * 0.44);
+          stampGlowSprite(ctx, fl.tone, fl.x, fl.y, fl.r * (2.6 + pulse * 2.5) * eveMul, (0.52 + pulse * 0.44) * eveMul);
           if (high && !isStaticPass && pulse > 0.8) {
-            stampFlareSprite(ctx, fl.tone, fl.x, fl.y, fl.r * 9.5, (pulse - 0.8) * 3.0);
+            stampFlareSprite(ctx, fl.tone, fl.x, fl.y, fl.r * 9.5 * eveMul, (pulse - 0.8) * 3.0);
           }
         }
         ctx.restore();
       }
 
-      // Shimmering snowbank diamond crystals
       if (high && !isStaticPass && snowSparkles.length > 0) {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
@@ -3143,6 +3347,7 @@
         fairyLights = [];
         snowSparkles = [];
         footerMotes = [];
+        lanterns = [];
         return;
       }
 
@@ -3166,8 +3371,8 @@
       fairyLights = [];
       snowSparkles = [];
       footerMotes = [];
+      lanterns = [];
 
-      // Subtle starry twilight dots in upper dark navy footer sky
       var starCount = w < 640 ? 12 : 26;
       for (var st = 0; st < starCount; st++) {
         var stx = rng() * w;
@@ -3178,13 +3383,11 @@
         sCtx.fill();
       }
 
-      // Layer 1: Distant moonlit snow hill silhouette
       drawSnowBankLayer(
         sCtx, w, h, w < 640 ? 28 : 38, 0.3,
         "rgba(147, 197, 253, 0.24)", "rgba(96, 165, 250, 0.14)", "rgba(30, 58, 138, 0.08)", false
       );
 
-      // Layer 2: Mid-ground snow shelf holding the gifts & trees
       drawSnowBankLayer(
         sCtx, w, h, w < 640 ? 20 : 28, 1.4,
         "rgba(224, 242, 254, 0.62)", "rgba(186, 230, 253, 0.42)", "rgba(125, 211, 252, 0.26)", false
@@ -3215,7 +3418,6 @@
           side: "#d6c394", top: "#ffffff", rib: "#be123c", ribHi: "#fb7185", ribDark: "#881337", pattern: "tartan"
         };
 
-        // Far-left & far-right complete unclipped miniature 3D spruce trees on wide desktop!
         if (w >= 1060 && h >= 120) {
           var mth = Math.min(h * 0.88, 128);
           var mtw = mth * 0.7;
@@ -3225,7 +3427,6 @@
           if (ftR) sCtx.drawImage(ftR.canvas, w - mtw - 4, h - mth - 4, mtw, mth);
         }
 
-        // Lush snow-dusted spruce boughs framing the gift clusters
         var leftOffset = w >= 1060 ? 58 : 14;
         var rightOffset = w >= 1060 ? 58 : 14;
         if (w >= 560) {
@@ -3233,35 +3434,34 @@
           drawStampedPineBough(sCtx, w - leftOffset + 6, baseY - 2, w - (rightOffset + 132 * sc), baseY - 16 * sc, 5.4 * sc, rng, 0.56);
         }
 
-        // Left Luxury 2.5D Gift Cluster
         drawIsometricGift(sCtx, leftOffset + 34 * sc, baseY, 44 * sc, 36 * sc, 11.5 * sc, 1, rubyStyle, -0.03);
         drawIsometricGift(sCtx, leftOffset + 76 * sc, baseY + 2, 34 * sc, 28 * sc, 9.5 * sc, 1, sapphireStyle, 0.04);
         if (w >= 760) {
           drawIsometricGift(sCtx, leftOffset + 114 * sc, baseY + 3, 28 * sc, 23 * sc, 8.5 * sc, 1, ivoryStyle, -0.025);
           drawLayeredPinecone(sCtx, leftOffset + 140 * sc, baseY + 1, 0.55, 0.85 * sc);
-          drawGlassBauble(sCtx, leftOffset + 154 * sc, baseY - 4 * sc, 6.2 * sc, "gold", true);
+          drawVintageOrnament(sCtx, leftOffset + 154 * sc, baseY - 4 * sc, 6.2 * sc, "gold", "snowflake");
           drawMiniLantern(sCtx, leftOffset + 174 * sc, baseY + 2, 0.92 * sc);
+          lanterns.push({ x: leftOffset + 174 * sc, y: baseY - 11 * sc, sc: sc });
           fairyLights.push({
             x: leftOffset + 174 * sc, y: baseY - 10 * sc,
             tone: "gold", r: 5.2 * sc, phase: 0.4, speed: 1.8
           });
         }
 
-        // Right Luxury 2.5D Gift Cluster
         drawIsometricGift(sCtx, w - (rightOffset + 34 * sc), baseY, 42 * sc, 38 * sc, 11.5 * sc, -1, emeraldStyle, 0.03);
         drawIsometricGift(sCtx, w - (rightOffset + 78 * sc), baseY + 2, 34 * sc, 26 * sc, 9.5 * sc, -1, goldStyle, -0.04);
         if (w >= 760) {
           drawIsometricGift(sCtx, w - (rightOffset + 116 * sc), baseY + 3, 29 * sc, 29 * sc, 8.5 * sc, -1, rubyStyle, 0.025);
           drawLayeredPinecone(sCtx, w - (rightOffset + 142 * sc), baseY + 1, -0.55, 0.85 * sc);
-          drawGlassBauble(sCtx, w - (rightOffset + 156 * sc), baseY - 4 * sc, 6.2 * sc, "ruby", true);
+          drawVintageOrnament(sCtx, w - (rightOffset + 156 * sc), baseY - 4 * sc, 6.2 * sc, "ruby", "snowflake");
           drawMiniLantern(sCtx, w - (rightOffset + 176 * sc), baseY + 2, 0.92 * sc);
+          lanterns.push({ x: w - (rightOffset + 176 * sc), y: baseY - 11 * sc, sc: sc });
           fairyLights.push({
             x: w - (rightOffset + 176 * sc), y: baseY - 10 * sc,
             tone: "gold", r: 5.2 * sc, phase: 2.1, speed: 1.7
           });
         }
 
-        // Delicate warm fairy lights draped across both gift piles & lower snowbank
         var lCount = w < 640 ? 8 : 16;
         for (var k = 0; k < lCount; k++) {
           var isRight = k % 2 === 1;
@@ -3279,14 +3479,12 @@
         }
       }
 
-      // Layer 3: Foreground fluffy crystalline snow ridge gently tucking bottom of gifts
       var frontSnowH = w < 640 ? 15 : 21;
       drawSnowBankLayer(
         sCtx, w, h, frontSnowH, 2.35,
         "rgba(255, 255, 255, 0.98)", "rgba(218, 239, 255, 0.92)", "rgba(147, 197, 253, 0.74)", true
       );
 
-      // Register diamond snow sparkles across foreground snowbank
       var spCount = w < 640 ? 8 : 18;
       for (var sp = 0; sp < spCount; sp++) {
         snowSparkles.push({
@@ -3298,7 +3496,6 @@
         });
       }
 
-      // Subtle winter dust motes for High tier
       var mCount = w < 640 ? 8 : 18;
       for (var m = 0; m < mCount; m++) {
         footerMotes.push({
@@ -3368,13 +3565,6 @@
     };
   }
 
-  /* ========================================================================
-     8. Cinema Hero Atmosphere:
-        - Unclipped 3D Botanical Spruce Trees with Mini-Gifts & Live Ornaments
-        - 6 Crystalline Snow/Bokeh Sprites with 3D Tumble + Cursor Vortex Wake
-        - Balanced Mobile Mode: Smooth 24fps Single-Plane Snowfall
-     ======================================================================== */
-
   function buildHeroSeasonController() {
     var hero = doc.getElementById("hero-ambient");
     if (!hero) return null;
@@ -3408,26 +3598,59 @@
     var w = 0, h = 0, dpr = 1, isVisible = true;
     var windX = 0, windY = 0, targetWindX = 0, targetWindY = 0;
     var cursorX = -999, cursorY = -999;
-    var backParticles = [], frontParticles = [], heroTrees = [], seededKey = "";
+    var backParticles = [], frontParticles = [], heroTrees = [], landingZones = [], landingGlints = [], eveningBokeh = [], seededKey = "";
 
     var AUTUMN_RGB = ["245,158,11", "234,88,12", "217,119,6", "251,191,36", "185,28,28"];
     var SPRING_RGB = ["255,228,236", "251,182,206", "249,168,212", "255,255,255"];
 
+    var measureLandingZones = function () {
+      landingZones = [];
+      if (!isHighActive()) return;
+      var heroRect = hero.getBoundingClientRect();
+      if (!heroRect.width || !heroRect.height) return;
+      var targets = [doc.getElementById("live-widget-card"), doc.querySelector(".chalkboard-card")];
+      for (var i = 0; i < targets.length; i++) {
+        var el = targets[i];
+        if (!el) continue;
+        var r = el.getBoundingClientRect();
+        if (r.width > 40 && r.height > 40) {
+          landingZones.push({
+            x1: r.left - heroRect.left + 12,
+            x2: r.right - heroRect.left - 12,
+            y: r.top - heroRect.top - 4
+          });
+        }
+      }
+    };
+
     var rebuildHeroTrees = function () {
       heroTrees = [];
+      eveningBokeh = [];
       if (w < 840 || !isHighActive()) return;
       if (activeSeason === "newyear" || activeSeason === "winter") {
         var deco = activeSeason === "newyear";
         var mainH = Math.min(h * 0.86, 480);
         var mainW = mainH * 0.72;
         var mainTree = createTreeModel(mainW, mainH, deco, 901, true);
-        // 100% UNCLIPPED right Hero tree!
         if (mainTree) heroTrees.push({ tree: mainTree, x: Math.max(8, w - mainW - 10), y: h - mainH - 2, alpha: deco ? 0.94 : 0.74 });
         if (w >= 1240) {
           var sideH = mainH * 0.64, sideW = sideH * 0.72;
           var sideTree = createTreeModel(sideW, sideH, deco, 412, false);
-          // 100% UNCLIPPED left Hero accent tree!
           if (sideTree) heroTrees.push({ tree: sideTree, x: 10, y: h - sideH - 2, alpha: deco ? 0.62 : 0.44 });
+        }
+
+        if (deco) {
+          var rngB = makeRng(202688);
+          for (var b = 0; b < 11; b++) {
+            eveningBokeh.push({
+              x: w * (0.58 + rngB() * 0.38),
+              y: h * (0.14 + rngB() * 0.74),
+              r: 18 + rngB() * 34,
+              tone: b % 3 === 0 ? "gold" : b % 3 === 1 ? "pearl" : "ruby",
+              phase: rngB() * 6.28,
+              speed: 0.7 + rngB() * 0.9
+            });
+          }
         }
       }
     };
@@ -3446,19 +3669,23 @@
         frontCanvas.height = Math.floor(h * dpr);
         fCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
+      measureLandingZones();
       rebuildHeroTrees();
     };
 
     var seedParticles = function () {
       backParticles = [];
       frontParticles = [];
+      landingGlints = [];
       var high = isHighActive();
-      seededKey = activeSeason + ":" + activeTime + ":" + (high ? "H" : "B");
+      var weatherKey = (liveWeather.isSnow ? "S" : "C") + (isDeepFrost() ? "D" : "N");
+      seededKey = activeSeason + ":" + activeTime + ":" + (high ? "H" : "B") + ":" + weatherKey;
       var bw = w || 1280, bh = h || 680;
       var denseMul = high ? (bw < 768 ? 0.65 : 1) : 0.34;
+      if (liveWeather.isSnow) denseMul *= 1.24;
 
       if (activeSeason === "winter" || activeSeason === "newyear") {
-        var bCount = Math.max(20, Math.round(86 * denseMul));
+        var bCount = Math.max(20, Math.min(118, Math.round(86 * denseMul)));
         for (var i = 0; i < bCount; i++) {
           var stratum = i < bCount * 0.34 ? 0 : i < bCount * 0.68 ? 1 : 2;
           var spIdx = stratum === 0 ? 4 : stratum === 1 ? (i % 2 === 0 ? 3 : 1) : (i % 3 === 0 ? 0 : i % 3 === 1 ? 2 : 1);
@@ -3481,7 +3708,7 @@
           });
         }
         if (high) {
-          var fCount = Math.round(16 * denseMul);
+          var fCount = Math.min(22, Math.round(16 * denseMul));
           for (var f = 0; f < fCount; f++) {
             var isBokeh = f % 2 === 0;
             frontParticles.push({
@@ -3510,6 +3737,15 @@
               kind: "spark", x: Math.random() * bw, y: Math.random() * bh,
               r: 2.4 + Math.random() * 2.8, vy: -0.24 - Math.random() * 0.34,
               vx: -0.15 + Math.random() * 0.3, phase: Math.random() * 6.28, alpha: 0.55 + Math.random() * 0.42
+            });
+          }
+        }
+        if (high && isDeepFrost()) {
+          for (var dd = 0; dd < 26; dd++) {
+            backParticles.push({
+              kind: "diamond", x: Math.random() * bw, y: Math.random() * bh,
+              r: 1.5 + Math.random() * 1.8, vx: -0.08 + Math.random() * 0.2,
+              vy: 0.1 + Math.random() * 0.18, phase: Math.random() * 6.28, speed: 3.5 + Math.random() * 3.5
             });
           }
         }
@@ -3563,13 +3799,15 @@
       }
     };
 
-    var updateAndDrawList = function (ctx, list, t, gust, speedScale, allowVortex) {
+    var updateAndDrawList = function (ctx, list, t, gust, speedScale, allowVortex, checkLandings) {
+      var weatherWind = liveWeather.ready ? Math.min(2.4, liveWeather.wind * 0.14) : 0.28;
       for (var i = 0; i < list.length; i++) {
         var p = list[i];
         if (p.kind === "flake") {
-          p.x += (p.vx + Math.sin(t * 1.2 + p.phase) * p.sway + (windX * 1.65 + gust) * p.depth) * speedScale;
+          var prevY = p.y;
+          p.x += (p.vx + Math.sin(t * 1.2 + p.phase) * p.sway + (windX * 1.65 + gust + weatherWind) * p.depth) * speedScale;
           p.y += (p.vy + windY * 0.28 * p.depth) * speedScale;
-          p.rot += (p.vrot + gust * 0.008) * speedScale;
+          p.rot += (p.vrot + (gust + weatherWind * 0.5) * 0.008) * speedScale;
           p.tumble += p.vtumble * speedScale;
 
           if (allowVortex && cursorX > 0 && p.sprite !== 5) {
@@ -3580,6 +3818,24 @@
               p.x += (fdx / fd) * push - (fdy / fd) * push * 0.35;
               p.y += (fdy / fd) * push + (fdx / fd) * push * 0.25;
               p.rot += 0.035;
+            }
+          }
+
+          if (checkLandings && p.sprite < 4 && landingZones.length > 0 && landingGlints.length < 28) {
+            for (var lz = 0; lz < landingZones.length; lz++) {
+              var z = landingZones[lz];
+              if (prevY <= z.y && p.y >= z.y && p.x >= z.x1 && p.x <= z.x2 && Math.random() < 0.38) {
+                landingGlints.push({
+                  x: p.x,
+                  y: z.y + (Math.random() - 0.5) * 4,
+                  r: Math.min(6.5, p.size * 0.38),
+                  life: 1,
+                  decay: 0.016 + Math.random() * 0.01
+                });
+                p.y = -24;
+                p.x = Math.random() * w;
+                break;
+              }
             }
           }
 
@@ -3598,6 +3854,15 @@
             }
             ctx.drawImage(sp, -p.size * 0.5, -p.size * 0.5, p.size, p.size);
             ctx.restore();
+          }
+        } else if (p.kind === "diamond") {
+          p.x += (p.vx + weatherWind * 0.4 + Math.sin(t * 1.4 + p.phase) * 0.18) * speedScale;
+          p.y += p.vy * speedScale;
+          if (p.y > h + 10) { p.y = -8; p.x = Math.random() * w; }
+          if (p.x > w + 10) p.x = -8;
+          var dtTw = Math.pow(0.5 + 0.5 * Math.sin(t * p.speed + p.phase), 4);
+          if (dtTw > 0.18) {
+            drawStarGlint(ctx, p.x, p.y, p.r * (0.7 + dtTw * 1.1), "rgba(224,246,255," + (dtTw * 0.92).toFixed(3) + ")", 8);
           }
         } else if (p.kind === "spark") {
           p.x += (p.vx + windX * 0.7) * speedScale;
@@ -3700,10 +3965,12 @@
       }
       if (!w || !h) resize();
       var high = isHighActive();
-      var wantKey = activeSeason + ":" + activeTime + ":" + (high ? "H" : "B");
+      var weatherKey = (liveWeather.isSnow ? "S" : "C") + (isDeepFrost() ? "D" : "N");
+      var wantKey = activeSeason + ":" + activeTime + ":" + (high ? "H" : "B") + ":" + weatherKey;
       if (seededKey !== wantKey || backParticles.length === 0) {
         seedParticles();
         rebuildHeroTrees();
+        measureLandingZones();
       }
 
       bCtx.clearRect(0, 0, w, h);
@@ -3724,7 +3991,7 @@
         var ax = w * (0.5 + 0.16 * Math.sin(t * 0.25));
         var ag = bCtx.createRadialGradient(ax, 12, 10, ax, 20, w * 0.48);
         if (activeSeason === "newyear") {
-          ag.addColorStop(0, "rgba(254, 240, 138, 0.14)");
+          ag.addColorStop(0, isEveningScene() ? "rgba(254, 240, 138, 0.22)" : "rgba(254, 240, 138, 0.14)");
           ag.addColorStop(0.5, "rgba(125, 211, 252, 0.08)");
         } else {
           ag.addColorStop(0, "rgba(186, 230, 253, 0.16)");
@@ -3733,6 +4000,14 @@
         ag.addColorStop(1, "rgba(15, 23, 42, 0)");
         bCtx.fillStyle = ag;
         bCtx.fillRect(0, 0, w, h * 0.45);
+
+        if (activeSeason === "newyear" && isEveningScene() && eveningBokeh.length > 0) {
+          for (var eb = 0; eb < eveningBokeh.length; eb++) {
+            var bk = eveningBokeh[eb];
+            var pulseB = 0.55 + 0.45 * Math.sin(t * bk.speed + bk.phase);
+            stampGlowSprite(bCtx, bk.tone, bk.x, bk.y, bk.r, 0.16 * pulseB);
+          }
+        }
         bCtx.restore();
       }
 
@@ -3741,8 +4016,26 @@
           paintTreeLiveLights(bCtx, heroTrees[ti].tree, heroTrees[ti].x, heroTrees[ti].y, t, heroTrees[ti].alpha);
         }
       }
-      updateAndDrawList(bCtx, backParticles, t, gust, speedScale, high);
-      if (high) updateAndDrawList(fCtx, frontParticles, t, gust, 1, true);
+      updateAndDrawList(bCtx, backParticles, t, gust, speedScale, high, false);
+      if (high) {
+        updateAndDrawList(fCtx, frontParticles, t, gust, 1, true, activeSeason === "newyear" || activeSeason === "winter");
+        if (landingGlints.length > 0) {
+          fCtx.save();
+          fCtx.globalCompositeOperation = "lighter";
+          var aliveG = [];
+          for (var lg = 0; lg < landingGlints.length; lg++) {
+            var gl = landingGlints[lg];
+            gl.life -= gl.decay;
+            if (gl.life > 0.03) {
+              var flash = Math.sin(gl.life * Math.PI);
+              drawStarGlint(fCtx, gl.x, gl.y, gl.r * (0.7 + flash * 0.9), "rgba(248,252,255," + (flash * 0.95).toFixed(3) + ")", 8);
+              aliveG.push(gl);
+            }
+          }
+          landingGlints = aliveG;
+          fCtx.restore();
+        }
+      }
     };
 
     var loopTask = registerLoopTask(drawFrame, function () {
@@ -3753,7 +4046,8 @@
       if (isAnimActive() && isVisible && !doc.hidden) {
         doc.documentElement.setAttribute("data-season-canvas", "active");
         resize();
-        var wantKey = activeSeason + ":" + activeTime + ":" + (isHighActive() ? "H" : "B");
+        var weatherKey = (liveWeather.isSnow ? "S" : "C") + (isDeepFrost() ? "D" : "N");
+        var wantKey = activeSeason + ":" + activeTime + ":" + (isHighActive() ? "H" : "B") + ":" + weatherKey;
         if (seededKey !== wantKey) {
           seedParticles();
           rebuildHeroTrees();
@@ -3790,10 +4084,6 @@
     return { sync: sync, resize: resize };
   }
 
-  /* ========================================================================
-     9. Preview Bar API & Staggered Non-Blocking Season Lifecycle
-     ======================================================================== */
-
   function mountPreviewBar() {
     if (previewBarEl) return;
     var bar = doc.createElement("div");
@@ -3814,7 +4104,7 @@
           if (key === "auto") {
             overrideSeason = null;
             overrideTime = null;
-          } else if (key === "summer" && overrideSeason === "summer") {
+          } else if (overrideSeason === key && (key === "summer" || key === "newyear" || key === "winter")) {
             overrideTime = activeTime === "evening" ? "day" : "evening";
           } else {
             overrideSeason = key;
@@ -3837,15 +4127,15 @@
     for (var i = 0; i < btns.length; i++) {
       var k = btns[i].getAttribute("data-season-pick");
       btns[i].classList.toggle("active", k === currentKey);
-      if (k === "summer") {
-        btns[i].textContent = overrideSeason === "summer" && activeTime === "evening" ? "Лето (вечер)" : "Лето";
+      if (k === "summer" || k === "newyear" || k === "winter") {
+        btns[i].textContent = overrideSeason === k && activeTime === "evening" ? SEASON_LABELS[k] + " (вечер)" : SEASON_LABELS[k];
       }
     }
   }
 
   function applySeasonState(userTriggered) {
     activeSeason = overrideSeason || detectCalendarSeason();
-    activeTime = overrideTime || detectDayTime();
+    activeTime = overrideTime || detectDayTime(activeSeason);
 
     doc.documentElement.setAttribute("data-season", activeSeason);
     doc.documentElement.setAttribute("data-season-time", activeTime);
@@ -3858,7 +4148,9 @@
 
     if (userTriggered) {
       var label = SEASON_LABELS[activeSeason] || activeSeason;
-      if (activeSeason === "summer" && activeTime === "evening") label = "Лето (вечерние светлячки)";
+      if (activeTime === "evening" && (activeSeason === "newyear" || activeSeason === "winter" || activeSeason === "summer")) {
+        label += " (вечер)";
+      }
       notifyToast(overrideSeason ? "Сезон (предпросмотр): " + label : "Сезон: Авто (" + label + ")");
     }
   }
@@ -3868,76 +4160,4 @@
       { el: doc.querySelector(".chalkboard-card"), seed: 101, compact: true, garland: true, withBgTrees: false, lightTopOnly: false },
       { el: doc.querySelector(".facts-grid > .fact-card:first-child"), seed: 202, compact: true, garland: true, withBgTrees: false, lightTopOnly: false },
       { el: doc.querySelector(".stats-banner"), seed: 303, compact: false, garland: true, withBgTrees: true, lightTopOnly: false },
-      { el: doc.querySelector(".cta-card"), seed: 404, compact: false, garland: true, withBgTrees: true, lightTopOnly: false },
-      { el: doc.getElementById("live-widget-card"), seed: 505, compact: true, garland: true, withBgTrees: false, lightTopOnly: true }
-    ];
-    for (var i = 0; i < specs.length; i++) {
-      if (specs[i].el) {
-        var ctrl = createSurfaceController(specs[i].el, specs[i]);
-        if (ctrl) surfaceCtrls.push(ctrl);
-      }
-    }
-  }
-
-  function bootSeasons() {
-    var query = readQueryOverride();
-    if (query.season) overrideSeason = query.season;
-
-    activeSeason = overrideSeason || detectCalendarSeason();
-    activeTime = overrideTime || detectDayTime();
-    doc.documentElement.setAttribute("data-season", activeSeason);
-    doc.documentElement.setAttribute("data-season-time", activeTime);
-
-    garlandCtrl = buildGarlandController();
-    heroCtrl = buildHeroSeasonController();
-    if (garlandCtrl) garlandCtrl.sync();
-    if (heroCtrl) heroCtrl.sync();
-
-    win.requestAnimationFrame(function () {
-      initSurfaceControllers();
-      for (var i = 0; i < surfaceCtrls.length; i++) surfaceCtrls[i].sync();
-      win.requestAnimationFrame(function () {
-        footerCtrl = buildFooterGiftsController();
-        if (footerCtrl) footerCtrl.sync();
-      });
-    });
-
-    if (query.hasParam) mountPreviewBar();
-
-    win.addEventListener("yambirno:gfxchange", function () { applySeasonState(false); });
-    win.addEventListener("resize", function () {
-      if (resizeTimer) win.clearTimeout(resizeTimer);
-      resizeTimer = win.setTimeout(function () {
-        if (heroCtrl) heroCtrl.resize();
-        if (garlandCtrl) garlandCtrl.resize();
-        if (footerCtrl) footerCtrl.resize();
-        for (var i = 0; i < surfaceCtrls.length; i++) surfaceCtrls[i].sync();
-      }, 160);
-    }, { passive: true });
-
-    if (doc.body && typeof win.MutationObserver === "function") {
-      new win.MutationObserver(function () { applySeasonState(false); }).observe(doc.body, {
-        attributes: true,
-        attributeFilter: ["class"]
-      });
-    }
-  }
-
-  if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", bootSeasons);
-  else bootSeasons();
-
-  win.YambirnoSeasons = {
-    getSeason: function () { return activeSeason; },
-    setSeason: function (name, timeMode) {
-      if (name === "auto" || !name) {
-        overrideSeason = null;
-        overrideTime = null;
-      } else if (VALID_SEASONS.indexOf(name) !== -1) {
-        overrideSeason = name;
-        overrideTime = timeMode === "day" || timeMode === "evening" ? timeMode : null;
-      }
-      applySeasonState(true);
-    },
-    showPreviewBar: mountPreviewBar
-  };
-})(window, document);
+      { el: doc.querySelector(".cta-card"), seed: 404, compact: false, garland: true,
