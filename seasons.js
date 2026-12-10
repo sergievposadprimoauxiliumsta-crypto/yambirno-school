@@ -36,6 +36,7 @@
 
   var scrollGlintEnergy = 0;
   var scrollAnglePos = 0;
+  var scrollSlipY = 0;
   var lastGlobalScrollY = win.scrollY || 0;
   var scrollGlintBound = false;
 
@@ -74,6 +75,10 @@
 
   function isThawWeather() {
     return liveWeather.ready && liveWeather.temp >= 0;
+  }
+
+  function isSnowfallCapActive() {
+    return liveWeather.ready && liveWeather.isSnow && !isThawWeather();
   }
 
   function isEveningScene() {
@@ -142,6 +147,12 @@
       scrollGlintEnergy = 0;
     }
 
+    if (Math.abs(scrollSlipY) > 0.025) {
+      scrollSlipY *= 0.89;
+    } else {
+      scrollSlipY = 0;
+    }
+
     var anyActive = false;
     for (var i = 0; i < loopTasks.length; i++) {
       var task = loopTasks[i];
@@ -185,14 +196,18 @@
     if (scrollGlintBound) return;
     scrollGlintBound = true;
     win.addEventListener("scroll", function () {
-      if (!isHighActive() || doc.hidden) return;
+      if (!isAnimActive() || doc.hidden) return;
       var curY = win.scrollY || doc.documentElement.scrollTop || 0;
       var dy = curY - lastGlobalScrollY;
       lastGlobalScrollY = curY;
       if (Math.abs(dy) < 1) return;
-      scrollGlintEnergy = Math.min(1, scrollGlintEnergy + Math.min(0.45, Math.abs(dy) * 0.012));
-      scrollAnglePos = (scrollAnglePos + dy * 0.0018) % 1;
-      if (scrollAnglePos < 0) scrollAnglePos += 1;
+
+      scrollSlipY = Math.max(-18, Math.min(18, scrollSlipY + Math.max(-9, Math.min(9, dy * 0.28))));
+      if (isHighActive()) {
+        scrollGlintEnergy = Math.min(1, scrollGlintEnergy + Math.min(0.45, Math.abs(dy) * 0.012));
+        scrollAnglePos = (scrollAnglePos + dy * 0.0018) % 1;
+        if (scrollAnglePos < 0) scrollAnglePos += 1;
+      }
     }, { passive: true });
   }
 
@@ -304,6 +319,51 @@
       drawStarGlint(ctx, x + disp, y - disp * 0.45, r * 0.82, "rgba(253,224,71," + (a * 0.44).toFixed(3) + ")", 4);
     }
     drawStarGlint(ctx, x, y, r, "rgba(244,251,255," + a.toFixed(3) + ")", 8);
+  }
+
+  function drawLunarHalo(ctx, x, y, r, alpha, t) {
+    if (alpha <= 0.02) return;
+    var pulse = 0.86 + 0.14 * Math.sin(t * 0.55);
+    var a = alpha * pulse;
+    var haloR = r * 4.35;
+
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+
+    var glow = ctx.createRadialGradient(x, y, r * 0.25, x, y, haloR * 1.35);
+    glow.addColorStop(0, "rgba(255, 252, 235, " + (a * 0.58).toFixed(3) + ")");
+    glow.addColorStop(0.24, "rgba(224, 242, 254, " + (a * 0.24).toFixed(3) + ")");
+    glow.addColorStop(0.68, "rgba(186, 230, 253, " + (a * 0.06).toFixed(3) + ")");
+    glow.addColorStop(0.76, "rgba(224, 242, 254, " + (a * 0.22).toFixed(3) + ")");
+    glow.addColorStop(0.84, "rgba(147, 197, 253, " + (a * 0.12).toFixed(3) + ")");
+    glow.addColorStop(1, "rgba(147, 197, 253, 0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(x, y, haloR * 1.35, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(224, 242, 254, " + (a * 0.3).toFixed(3) + ")";
+    ctx.lineWidth = Math.max(1.1, r * 0.12);
+    ctx.beginPath();
+    ctx.arc(x, y, haloR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (isDeepFrost()) {
+      stampGlowSprite(ctx, "ice", x - haloR, y, r * 1.45, a * 0.42);
+      stampGlowSprite(ctx, "ice", x + haloR, y, r * 1.45, a * 0.42);
+    }
+
+    ctx.translate(x, y);
+    ctx.rotate(-0.34);
+    ctx.fillStyle = "rgba(255, 252, 236, " + Math.min(1, a * 1.25).toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.moveTo(0, -r);
+    ctx.arc(0, 0, r, -Math.PI * 0.5, Math.PI * 0.5, false);
+    ctx.quadraticCurveTo(r * 0.92, 0, 0, -r);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
   }
 
   var bakedSnowTile = null;
@@ -822,7 +882,7 @@
     }
   }
 
-  function drawBotanicalSpruceBough(ctx, x1, y1, x2, y2, needleLen, rng, toneBand, snowAmt) {
+  function drawBotanicalSpruceBough(ctx, x1, y1, x2, y2, needleLen, rng, toneBand, snowAmt, snowPadsOut) {
     var dx = x2 - x1;
     var dy = y2 - y1;
     var len = Math.hypot(dx, dy);
@@ -874,6 +934,19 @@
         botPts.push({ x: sx, y: sy + thick * 0.28 + jag });
       }
       drawOrganicSnowClump(ctx, topPts, botPts, 0.74);
+
+      if (snowPadsOut && len > 24) {
+        var midPt = topPts[4];
+        if (midPt) {
+          snowPadsOut.push({
+            x: midPt.x,
+            y: midPt.y + 1.5,
+            r: Math.max(10, Math.min(24, len * 0.34)),
+            layer: toneBand === 2 ? "front" : "mid",
+            lightIdx: -1
+          });
+        }
+      }
     }
   }
 
@@ -1370,6 +1443,7 @@
     var swingOrnaments = [];
     var tinselTwinkles = [];
     var boughTips = [];
+    var rawSnowPads = [];
     var baseNeedle = Math.max(5.5, Math.min(13.5, width * 0.044));
     var ORN_KINDS = ["bauble", "snowflake", "icicle", "cone"];
 
@@ -1482,12 +1556,12 @@
         var ey = yBase + (1 - Math.abs(sgn) * 0.45) * 7 + (rng() - 0.5) * 5;
         var snowAmt = 0.52 + rng() * 0.38;
 
-        drawBotanicalSpruceBough(bCtx, ox, oy + 2.2, ex, ey + 2.2, tierNeedle * 0.96, rng, 0, snowAmt * 0.32);
+        drawBotanicalSpruceBough(bCtx, ox, oy + 2.2, ex, ey + 2.2, tierNeedle * 0.96, rng, 0, snowAmt * 0.32, null);
 
         if (br % 2 === 0 || Math.abs(sgn) > 0.58) {
-          drawBotanicalSpruceBough(mCtx, ox, oy, ex * 0.97 + cx * 0.03, ey, tierNeedle * 0.94, rng, 1, snowAmt * 0.78);
+          drawBotanicalSpruceBough(mCtx, ox, oy, ex * 0.97 + cx * 0.03, ey, tierNeedle * 0.94, rng, 1, snowAmt * 0.78, decorated ? rawSnowPads : null);
         } else {
-          drawBotanicalSpruceBough(fCtx, ox, oy - 1.2, ex, ey - 1.0, tierNeedle * 0.9, rng, 2, snowAmt);
+          drawBotanicalSpruceBough(fCtx, ox, oy - 1.2, ex, ey - 1.0, tierNeedle * 0.9, rng, 2, snowAmt, decorated ? rawSnowPads : null);
         }
 
         if (t >= 2 && (br === 0 || br === boughs - 1 || br % 2 === 1)) {
@@ -1607,13 +1681,39 @@
                   tone: ot2,
                   sprite: oSp,
                   phase: rng() * 6.28,
-                  speed: 1.45 + rng() * 0.95
+                  speed: 1.45 + rng() * 0.95,
+                  angle: 0,
+                  vel: 0,
+                  boost: 0
                 });
                 continue;
               }
             }
             ornaments.push({ x: ox2, y: oy2, r: or2, tone: ot2, kind: ok2 });
           }
+        }
+      }
+    }
+
+    var snowPads = [];
+    if (decorated && rawSnowPads.length > 0 && lights.length > 0) {
+      var maxDist2 = (width * 0.28) * (width * 0.28);
+      for (var spIdx = 0; spIdx < rawSnowPads.length && snowPads.length < 16; spIdx++) {
+        var pad = rawSnowPads[spIdx];
+        var bestIdx = -1;
+        var bestD2 = maxDist2;
+        for (var li = 0; li < lights.length; li++) {
+          var ldx = lights[li].x - pad.x;
+          var ldy = lights[li].y - pad.y;
+          var ld2 = ldx * ldx + ldy * ldy;
+          if (ld2 < bestD2) {
+            bestD2 = ld2;
+            bestIdx = li;
+          }
+        }
+        if (bestIdx !== -1) {
+          pad.lightIdx = bestIdx;
+          snowPads.push(pad);
         }
       }
     }
@@ -1683,6 +1783,7 @@
       groundY: groundY,
       lights: lights,
       innerGlows: innerGlows,
+      snowPads: snowPads,
       swingOrnaments: swingOrnaments,
       tinselTwinkles: tinselTwinkles,
       boughTips: boughTips,
@@ -1707,8 +1808,9 @@
     ctx.restore();
   }
 
-  function paintTreeLiveLights(ctx, tree, offsetX, offsetY, t, alphaMul, starBoost, squallWind, treeImpulse) {
+  function paintTreeLiveLights(ctx, tree, offsetX, offsetY, t, alphaMul, starBoost, squallWind, treeImpulse, dt) {
     if (!tree) return;
+    var stepDt = dt || 0.016;
     var eveBoost = isEveningScene() ? 1.26 : 1;
     var sBoost = starBoost || 0;
     var sq = squallWind || 0;
@@ -1746,21 +1848,49 @@
       ctx.globalAlpha = alphaMul;
       ctx.drawImage(layerCanvas, offsetX, offsetY, tree.w, tree.h);
 
+      if (doSway && tree.snowPads && tree.snowPads.length > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        var padBase = (isEveningScene() ? 0.28 : 0.16) + sBoost * 0.14;
+        for (var spI = 0; spI < tree.snowPads.length; spI++) {
+          var pad = tree.snowPads[spI];
+          if (pad.layer !== layerName) continue;
+          var pl = tree.lights[pad.lightIdx];
+          if (!pl) continue;
+          var padPulse = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * pl.speed + pl.phase), 2);
+          stampGlowSprite(ctx, pl.tone, offsetX + pad.x, offsetY + pad.y, pad.r * (0.9 + padPulse * 0.45), alphaMul * padBase * padPulse);
+        }
+        ctx.restore();
+      }
+
       if (layerName === "front" && tree.swingOrnaments && tree.swingOrnaments.length > 0) {
         for (var oi = 0; oi < tree.swingOrnaments.length; oi++) {
           var orn = tree.swingOrnaments[oi];
           var sp = orn.sprite;
-          var swingAng = doSway
-            ? Math.sin(t * orn.speed + orn.phase) * (0.068 + sq * 0.05) + imp * 0.14 - angle * 2.2
-            : 0;
+          if (doSway) {
+            var targetAng = Math.sin(t * orn.speed + orn.phase) * (0.068 + sq * 0.055) + imp * 0.16 - angle * 2.1;
+            orn.vel += ((targetAng - orn.angle) * 44 - orn.vel * 4.2) * stepDt;
+            orn.angle += orn.vel * stepDt;
+            if (orn.angle > 0.54) orn.angle = 0.54;
+            if (orn.angle < -0.54) orn.angle = -0.54;
+            orn.boost = Math.max(0, orn.boost - stepDt * 1.1);
+          } else {
+            orn.angle = 0;
+            orn.vel = 0;
+            orn.boost = 0;
+          }
+
           ctx.save();
           ctx.translate(offsetX + orn.x, offsetY + orn.y);
-          ctx.rotate(swingAng);
+          ctx.rotate(orn.angle);
           ctx.drawImage(sp.canvas, -sp.ax, -sp.ay, sp.w, sp.h);
-          var glintPow = Math.abs(Math.sin(t * orn.speed * 1.5 + orn.phase));
-          if (doSway && glintPow > 0.86) {
+          var glintPow = Math.max(
+            Math.abs(Math.sin(t * orn.speed * 1.5 + orn.phase)) - 0.85,
+            orn.boost * 0.95
+          );
+          if (doSway && glintPow > 0.04) {
             ctx.globalCompositeOperation = "lighter";
-            drawStarGlint(ctx, -orn.r * 0.28, sp.cyOffset - orn.r * 0.28, orn.r * 0.52, "rgba(255,253,240," + ((glintPow - 0.86) * 6.2).toFixed(3) + ")", 4);
+            drawPrismaticGlint(ctx, -orn.r * 0.25, sp.cyOffset - orn.r * 0.25, orn.r * (0.58 + orn.boost * 0.65), Math.min(1, glintPow * 4.2));
           }
           ctx.restore();
         }
@@ -1815,7 +1945,7 @@
     ctx.restore();
   }
 
- function drawRingedIcicle(ctx, ix, topY, len, halfBase, rng, sparklesOut) {
+ function drawRingedIcicle(ctx, ix, topY, len, halfBase, rng, sparklesOut, iciclesOut) {
     var tipShift = (rng() - 0.5) * 1.4;
     var segs = len > 16 ? 5 : 3;
     var leftPts = [];
@@ -1891,9 +2021,20 @@
     ctx.fill();
 
     if (sparklesOut) sparklesOut.push({ x: ix + tipShift, y: topY + len - 0.4, r: 4.0 });
+    if (iciclesOut) {
+      iciclesOut.push({
+        x: ix,
+        topY: topY,
+        len: len,
+        halfBase: halfBase,
+        tipX: ix + tipShift,
+        tipY: topY + len,
+        bulbIdx: -1
+      });
+    }
   }
 
-  function drawTopEdgeSnowAndGarland(ctx, w, h, seed, compact, withGarland, sparklesOut, snowTwinklesOut) {
+  function drawTopEdgeSnowAndGarland(ctx, w, h, seed, compact, withGarland, sparklesOut, snowTwinklesOut, iciclesOut) {
     var rng = makeRng(seed);
     var isSmall = w < 480;
     var borderY = compact ? 19 : 23;
@@ -1948,7 +2089,7 @@
       var maxLen = Math.max(8, h - startY - 3);
       var isBig = ic % 3 === 0;
       var icLen = Math.min(maxLen, (isBig ? (compact ? 12.5 : 19) : (compact ? 7.5 : 11)) + rng() * (compact ? 9 : 14));
-      drawRingedIcicle(ctx, ix, startY, icLen, (isBig ? 2.7 : 1.9) + rng() * 1.4, rng, sparklesOut);
+      drawRingedIcicle(ctx, ix, startY, icLen, (isBig ? 2.7 : 1.9) + rng() * 1.4, rng, sparklesOut, iciclesOut);
     }
 
     ctx.beginPath();
@@ -2007,13 +2148,17 @@
     ctx.stroke();
 
     if (snowTwinklesOut) {
-      var twCount = Math.max(5, Math.min(16, Math.floor(usableW / 58)));
+      var twCount = Math.max(6, Math.min(18, Math.floor(usableW / 50)));
       for (var tw = 0; tw < twCount; tw++) {
         var tx = padX + (0.06 + rng() * 0.88) * usableW;
         var tpIdx = Math.min(backTop.length - 1, Math.max(0, Math.floor((tx - padX) / step)));
+        var prevPt = backTop[Math.max(0, tpIdx - 1)];
+        var nextPt = backTop[Math.min(backTop.length - 1, tpIdx + 1)];
+        var slopeVal = Math.max(-1, Math.min(1, (nextPt.y - prevPt.y) * 0.22));
         snowTwinklesOut.push({
           x: tx,
           y: backTop[tpIdx].y + 2.5 + rng() * 6,
+          slope: slopeVal,
           phase: rng() * 6.28,
           speed: 2.2 + rng() * 2.8,
           r: 2.3 + rng() * 1.5
@@ -2104,6 +2249,22 @@
         ctx.beginPath();
         ctx.ellipse(bl.x, bl.y + 0.5, bl.r * 0.86, bl.r * 1.28, 0, 0, Math.PI * 2);
         ctx.fill();
+      }
+    }
+
+    if (iciclesOut && iciclesOut.length > 0 && bulbs.length > 0) {
+      for (var ii = 0; ii < iciclesOut.length; ii++) {
+        var icObj = iciclesOut[ii];
+        var bestB = -1;
+        var bestDist = 110;
+        for (var bj = 0; bj < bulbs.length; bj++) {
+          var d = Math.abs(bulbs[bj].x - icObj.x);
+          if (d < bestDist) {
+            bestDist = d;
+            bestB = bj;
+          }
+        }
+        icObj.bulbIdx = bestB;
       }
     }
 
@@ -2537,9 +2698,9 @@
     } catch (_) { return null; }
     if (!artCtx || !glintCtx || !capCtx) return null;
 
-    var w = 0, h = 0, cw = 0, ch = 0, dpr = 1, lastSpawn = 0, lastThawAdd = 0, nextDripAt = 0;
+    var w = 0, h = 0, cw = 0, ch = 0, dpr = 1, lastSpawn = 0, lastThawAdd = 0, nextDripAt = 0, lastTickTs = 0;
     var frostReach = 120, frostGrow = 1, frostGrowStarted = false, frostGrowStartMs = 0;
-    var sparkles = [], capSparkles = [], snowTwinkles = [], capBulbs = [], bgTrees = [];
+    var sparkles = [], capSparkles = [], capIcicles = [], snowTwinkles = [], capBulbs = [], bgTrees = [];
     var drops = [], meltSpots = [], thawDew = [], thawDrips = [];
     var cursorX = -999, cursorY = -999, isHovered = false, isVisible = false, frostDirty = false;
 
@@ -2561,11 +2722,11 @@
       }
     };
 
-    var paintBgTreesWithVignette = function (t) {
+    var paintBgTreesWithVignette = function (t, dt) {
       if (!treeCtx || !w || !h || bgTrees.length === 0) return;
       treeCtx.clearRect(0, 0, w, h);
       for (var bt = 0; bt < bgTrees.length; bt++) {
-        paintTreeLiveLights(treeCtx, bgTrees[bt].tree, bgTrees[bt].x, bgTrees[bt].y, t, bgTrees[bt].alpha, 0, 0, 0);
+        paintTreeLiveLights(treeCtx, bgTrees[bt].tree, bgTrees[bt].x, bgTrees[bt].y, t, bgTrees[bt].alpha, 0, 0, 0, dt || 0.016);
       }
       var vig = treeCtx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.12, w * 0.5, h * 0.5, w * 0.52);
       vig.addColorStop(0, "rgba(7, 16, 41, 0.36)");
@@ -2675,6 +2836,7 @@
 
       sparkles = [];
       capSparkles = [];
+      capIcicles = [];
       snowTwinkles = [];
       capBulbs = [];
       bgTrees = [];
@@ -2704,7 +2866,8 @@
             config.compact || config.lightTopOnly,
             activeSeason === "newyear" && config.garland,
             capSparkles,
-            snowTwinkles
+            snowTwinkles,
+            capIcicles
           );
           paintStaticCapGlow();
         }
@@ -2750,7 +2913,7 @@
               alpha: isTallCard ? (deco ? 0.66 : 0.46) : (deco ? 0.54 : 0.36)
             });
           }
-          paintBgTreesWithVignette(0);
+          paintBgTreesWithVignette(0, 0.016);
         }
       }
       artCanvas.classList.add("is-ready");
@@ -2785,9 +2948,12 @@
       }
 
       var t = ts * 0.001;
+      var dt = lastTickTs ? Math.min(0.05, Math.max(0.008, (ts - lastTickTs) / 1000)) : 0.016;
+      lastTickTs = ts;
       var high = isHighActive();
       var eveBoost = isEveningScene() ? 1.22 : 1;
       var isCold = activeSeason === "newyear" || activeSeason === "winter";
+      var bulbLits = [];
 
       if (capStaticBuf && isCold) {
         capCtx.clearRect(0, 0, cw, ch);
@@ -2805,6 +2971,8 @@
             if (bd < 95) boost = (1 - bd / 95) * 0.65;
           }
           var totalLit = pulse + boost;
+          bulbLits.push(totalLit);
+
           var sssR = bl.r * (4.1 + totalLit * 2.1) * eveBoost;
           var sssA = (0.2 + totalLit * 0.36) * eveBoost;
           stampGlowSprite(capCtx, bl.tone, bl.x, bl.y - 6.8, sssR, sssA);
@@ -2816,13 +2984,57 @@
           }
         }
 
+        if (high && capIcicles.length > 0 && capBulbs.length > 0) {
+          for (var icI = 0; icI < capIcicles.length; icI++) {
+            var ic = capIcicles[icI];
+            if (ic.bulbIdx < 0 || ic.bulbIdx >= capBulbs.length) continue;
+            var nBulb = capBulbs[ic.bulbIdx];
+            var nLit = bulbLits[ic.bulbIdx] || 0.4;
+            var nPal = BULB_PAL[nBulb.tone] || BULB_PAL.gold;
+            var refA = Math.min(0.68, (0.14 + nLit * 0.34) * eveBoost);
+            var refG = capCtx.createLinearGradient(ic.x, ic.topY, ic.tipX, ic.tipY);
+            refG.addColorStop(0, "rgba(" + nPal.rgb + "," + (refA * 0.82).toFixed(3) + ")");
+            refG.addColorStop(0.55, "rgba(" + nPal.rgb + "," + (refA * 0.44).toFixed(3) + ")");
+            refG.addColorStop(1, "rgba(255,255,255," + (refA * 0.92).toFixed(3) + ")");
+            capCtx.fillStyle = refG;
+            capCtx.beginPath();
+            capCtx.moveTo(ic.x - ic.halfBase * 0.56, ic.topY + 1);
+            capCtx.lineTo(ic.x + ic.halfBase * 0.56, ic.topY + 1);
+            capCtx.lineTo(ic.tipX, ic.tipY - 0.5);
+            capCtx.closePath();
+            capCtx.fill();
+          }
+        }
+
         if (high) {
           capCtx.globalAlpha = 1;
+          var viewSlope = isHovered
+            ? (cursorX / Math.max(1, cw) - 0.5) * 2
+            : Math.sin(scrollAnglePos * Math.PI * 2 + t * 0.4);
+          var crustWaveX = scrollGlintEnergy > 0.03 ? scrollAnglePos * (cw + 120) - 60 : -999;
+
           for (var st = 0; st < snowTwinkles.length; st++) {
             var sw = snowTwinkles[st];
             var spark = Math.pow(0.5 + 0.5 * Math.sin(t * sw.speed + sw.phase), 6);
+            var angleMatch = Math.max(0, 1 - Math.abs((sw.slope || 0) - viewSlope * 0.85) * 1.15);
+            if (crustWaveX > -40) {
+              var cwDist = Math.abs(sw.x - crustWaveX);
+              if (cwDist < 120) {
+                spark = Math.max(spark, (1 - cwDist / 120) * (0.45 + angleMatch * 0.55) * scrollGlintEnergy);
+              }
+            }
+            if (isHovered && cursorY < 75) {
+              var hDist = Math.abs(sw.x - cursorX);
+              if (hDist < 110) {
+                spark = Math.max(spark, (1 - hDist / 110) * (0.4 + angleMatch * 0.6) * 0.95);
+              }
+            }
             if (spark > 0.24) {
-              drawStarGlint(capCtx, sw.x, sw.y, sw.r * (0.6 + spark * 0.9), "rgba(255,255,255," + (spark * 0.94).toFixed(3) + ")", 4);
+              if (spark > 0.72) {
+                drawPrismaticGlint(capCtx, sw.x, sw.y, sw.r * (0.65 + spark * 0.95), spark * 0.94);
+              } else {
+                drawStarGlint(capCtx, sw.x, sw.y, sw.r * (0.6 + spark * 0.9), "rgba(255,255,255," + (spark * 0.94).toFixed(3) + ")", 4);
+              }
             }
           }
 
@@ -2872,6 +3084,39 @@
       if (!high) return;
 
       glintCtx.clearRect(0, 0, w, h);
+
+      if (!config.lightTopOnly && isCold && capIcicles.length > 0) {
+        var topOff = config.compact ? 18 : 22;
+        var scrollShift = (scrollAnglePos - 0.5) * 14;
+        glintCtx.save();
+        glintCtx.globalCompositeOperation = "lighter";
+        for (var ci = 0; ci < capIcicles.length; ci += 2) {
+          var cic = capIcicles[ci];
+          var cyBase = cic.tipY - topOff + 7;
+          if (cyBase < 3 || cyBase > 54) continue;
+          var cRgb = "186,230,253";
+          var cPow = 0.48 + 0.32 * Math.sin(t * 2.2 + ci * 1.3);
+          if (cic.bulbIdx >= 0 && cic.bulbIdx < capBulbs.length) {
+            var cb = capBulbs[cic.bulbIdx];
+            var cp2 = BULB_PAL[cb.tone] || BULB_PAL.gold;
+            cRgb = cp2.rgb;
+            cPow = 0.35 + (bulbLits[cic.bulbIdx] || 0.5) * 0.65;
+          }
+          var cx = cic.tipX - (config.compact ? 2 : 4) + scrollShift + Math.sin(t * 1.9 + ci) * 2.6;
+          var ca = Math.min(0.24, (0.08 + cPow * 0.12) * eveBoost + scrollGlintEnergy * 0.08);
+          var crx = 6.5 + cic.halfBase * 2.1;
+          var cry = 2.6 + cic.halfBase * 0.55;
+          var cg = glintCtx.createRadialGradient(cx, cyBase, 0.5, cx, cyBase, crx);
+          cg.addColorStop(0, "rgba(255,255,255," + (ca * 0.9).toFixed(3) + ")");
+          cg.addColorStop(0.45, "rgba(" + cRgb + "," + (ca * 0.65).toFixed(3) + ")");
+          cg.addColorStop(1, "rgba(" + cRgb + ",0)");
+          glintCtx.fillStyle = cg;
+          glintCtx.beginPath();
+          glintCtx.ellipse(cx, cyBase, crx, cry, Math.sin(t + ci) * 0.14, 0, Math.PI * 2);
+          glintCtx.fill();
+        }
+        glintCtx.restore();
+      }
 
       if (!config.lightTopOnly && isCold && frostGrow < 1) {
         if (!frostGrowStarted) {
@@ -2968,7 +3213,7 @@
       }
 
       if (treeCtx && bgTrees.length > 0 && isCold) {
-        paintBgTreesWithVignette(t);
+        paintBgTreesWithVignette(t, dt);
       }
 
       if (sparkles.length > 0 && (isHovered || scrollGlintEnergy > 0.04)) {
@@ -3028,8 +3273,12 @@
     });
 
     var wake = function () {
-      if (needsLiveLoop()) loopTask.start();
-      else loopTask.stop();
+      if (needsLiveLoop()) {
+        lastTickTs = performance.now();
+        loopTask.start();
+      } else {
+        loopTask.stop();
+      }
     };
 
     var spawnShake = function (x, y) {
@@ -3161,14 +3410,14 @@
 
     var container = null, canvas = null, ctx = null, staticBuf = null;
     var w = 0, h = 128, dpr = 1;
-    var bulbs = [], icicleGlints = [], ribbonTwinkles = [], sparks = [];
+    var bulbs = [], icicleGlints = [], ribbonTwinkles = [], sparks = [], bowJoints = [];
     var lastTs = 0, lastMoveX = 0, lastMoveTs = 0;
     var hoverX = -999, hoverY = -999, pointerBound = false, scrollBound = false;
     var lastScrollY = win.scrollY || 0, lastScrollTs = 0;
     var archOffsetY = 0, archVelY = 0;
     var celebWave = { active: false, startMs: 0, duration: 2200 };
 
-    var drawPleatedVelvetBow = function (c, jx, jy, sc) {
+    var drawVelvetBowBase = function (c, jx, jy, sc, snowOn) {
       c.save();
       c.translate(jx, jy);
       c.scale(sc, sc);
@@ -3177,23 +3426,6 @@
       drawHollyLeaf(c, 2, 3, 0.62, 0.92);
       drawHollyLeaf(c, -1, -2, -2.5, 0.72);
       drawHollyLeaf(c, 1, -2, -0.64, 0.72);
-
-      c.fillStyle = "#9f1239";
-      c.beginPath();
-      c.moveTo(-2, 2);
-      c.quadraticCurveTo(-8.5, 11.5, -12, 18.5);
-      c.lineTo(-6.2, 16);
-      c.quadraticCurveTo(-3.8, 10, -0.5, 3);
-      c.closePath();
-      c.fill();
-
-      c.beginPath();
-      c.moveTo(2, 2);
-      c.quadraticCurveTo(8.5, 11.5, 12, 18.5);
-      c.lineTo(6.2, 16);
-      c.quadraticCurveTo(3.8, 10, 0.5, 3);
-      c.closePath();
-      c.fill();
 
       var lG = c.createLinearGradient(-14, -7, 0, 5);
       lG.addColorStop(0, "#fda4af");
@@ -3228,6 +3460,14 @@
       c.moveTo(11.8, 0.2); c.quadraticCurveTo(6.5, -3.0, 2, 0.2);
       c.stroke();
 
+      if (snowOn) {
+        c.fillStyle = "rgba(248, 252, 255, 0.94)";
+        c.beginPath();
+        c.ellipse(-8.6, -4.6, 4.2, 1.4, -0.22, 0, Math.PI * 2);
+        c.ellipse(8.6, -4.6, 4.2, 1.4, 0.22, 0, Math.PI * 2);
+        c.fill();
+      }
+
       var berries = [{ dx: -3.6, dy: 1.8 }, { dx: 3.6, dy: 1.8 }, { dx: 0, dy: -1.6 }];
       for (var bo = 0; bo < berries.length; bo++) {
         var rx = berries[bo].dx, ry = berries[bo].dy;
@@ -3241,6 +3481,47 @@
         c.arc(rx, ry, 3.25, 0, Math.PI * 2);
         c.fill();
       }
+      c.restore();
+    };
+
+    var drawDynamicBowTails = function (c, bj, yShift) {
+      var bend = bj.angle * 0.42;
+      c.save();
+      c.translate(bj.x, bj.y + (yShift || 0));
+      c.scale(bj.sc, bj.sc);
+
+      var drawTail = function (dir) {
+        var sw = bend * 9.5;
+        var tipX = dir * 12 + sw;
+        var tipY = 18.8;
+        var innerX = dir * 6.0 + sw * 0.85;
+        var innerY = 16.2;
+        var ctrlX = dir * 8.5 + sw * 0.5;
+        var ctrlY = 11.4;
+
+        var tg = c.createLinearGradient(0, 2, tipX, tipY);
+        tg.addColorStop(0, "#be123c");
+        tg.addColorStop(0.55, "#9f1239");
+        tg.addColorStop(1, "#6b0824");
+        c.fillStyle = tg;
+        c.beginPath();
+        c.moveTo(dir * 2.0, 2.2);
+        c.quadraticCurveTo(ctrlX, ctrlY, tipX, tipY);
+        c.lineTo(innerX, innerY);
+        c.quadraticCurveTo(dir * 3.8 + sw * 0.35, 10.0, dir * 0.5, 3.2);
+        c.closePath();
+        c.fill();
+
+        c.strokeStyle = "rgba(254, 240, 138, 0.56)";
+        c.lineWidth = 0.65;
+        c.beginPath();
+        c.moveTo(dir * 1.4, 3.2);
+        c.quadraticCurveTo(dir * 6.2 + sw * 0.45, 10.6, (tipX + innerX) * 0.5, (tipY + innerY) * 0.5 - 0.6);
+        c.stroke();
+      };
+
+      drawTail(-1);
+      drawTail(1);
       c.restore();
     };
 
@@ -3285,8 +3566,10 @@
       var topY = isSmall ? 14 : isMobile ? 16 : 24;
       var ornKinds = ["snowflake", "bauble", "icicle", "cone"];
       var frostOn = isDeepFrost();
+      var snowCapOn = isSnowfallCapActive();
       bulbs = [];
       ribbonTwinkles = [];
+      bowJoints = [];
 
       var steps = isSmall ? 22 : isMobile ? 30 : 44;
 
@@ -3433,7 +3716,15 @@
         var sc = isMobile ? 0.76 : 1.05;
         drawLayeredPinecone(sCtx, jx - 8.5 * sc, jy + 6.5 * sc, 0.38, sc * 0.94);
         drawLayeredPinecone(sCtx, jx + 8.5 * sc, jy + 6.5 * sc, -0.38, sc * 0.94);
-        drawPleatedVelvetBow(sCtx, jx, jy, sc);
+        drawVelvetBowBase(sCtx, jx, jy, sc, snowCapOn);
+        bowJoints.push({
+          x: jx,
+          y: jy,
+          sc: sc,
+          angle: 0,
+          vel: 0,
+          phase: j * 1.7
+        });
       }
     };
 
@@ -3456,11 +3747,11 @@
       for (var i = 0; i < count; i++) {
         var ix = ((i + 0.18 + rng() * 0.64) / count) * sw;
         var len = (i % 3 === 0 ? 19 : 10) + rng() * (sw < 640 ? 10 : 20);
-        drawRingedIcicle(sCtx, ix, topY + 2, len, (i % 3 === 0 ? 2.7 : 1.9) + rng() * 1.6, rng, icicleGlints);
+        drawRingedIcicle(sCtx, ix, topY + 2, len, (i % 3 === 0 ? 2.7 : 1.9) + rng() * 1.6, rng, icicleGlints, null);
       }
     };
 
-    var drawRibbedVintageBulb = function (c, b, intensity, showFlare, showCone, goldWave, yShift) {
+    var drawRibbedVintageBulb = function (c, b, intensity, showFlare, showCone, goldWave, yShift, snowCapOn) {
       var pal = BULB_PAL[b.tone] || BULB_PAL.gold;
       var glowTone = goldWave > 0.35 ? "gold" : b.tone;
       var sc = b.scale;
@@ -3497,6 +3788,20 @@
       sockG.addColorStop(1, "#090d1a");
       c.fillStyle = sockG;
       c.fillRect(-3.5, 0.5, 7.0, 5.4);
+
+      if (snowCapOn) {
+        c.fillStyle = "rgba(186, 230, 253, 0.85)";
+        c.beginPath();
+        c.ellipse(0, 1.4, 4.3, 1.8, 0, Math.PI, Math.PI * 2);
+        c.fill();
+        c.fillStyle = "rgba(255, 255, 255, 0.98)";
+        c.beginPath();
+        c.moveTo(-4.1, 1.3);
+        c.quadraticCurveTo(-1.2, -2.1, 1.6, -1.2);
+        c.quadraticCurveTo(3.4, -0.5, 4.1, 1.3);
+        c.closePath();
+        c.fill();
+      }
 
       var brassG = c.createLinearGradient(-3.8, 5.5, 3.8, 5.5);
       brassG.addColorStop(0, "#b45309");
@@ -3582,6 +3887,7 @@
       icicleGlints = [];
       ribbonTwinkles = [];
       sparks = [];
+      bowJoints = [];
       archOffsetY = 0;
       archVelY = 0;
 
@@ -3600,6 +3906,7 @@
       lastTs = now;
       var high = isHighActive();
       var evening = isEveningScene();
+      var snowCapOn = isSnowfallCapActive();
 
       if (!isStaticPass && isAnimActive()) {
         archVelY += (-145 * archOffsetY - 12.5 * archVelY) * dt;
@@ -3622,6 +3929,25 @@
         ctx.drawImage(staticBuf, 0, yShift * 1.45 + 2.5, w, h);
         ctx.restore();
       }
+
+      if (activeSeason === "newyear" && bowJoints.length > 0) {
+        var windPush = liveWeather.ready ? Math.min(1.6, 0.2 + liveWeather.wind * 0.09) : 0.35;
+        for (var bjI = 0; bjI < bowJoints.length; bjI++) {
+          var bj = bowJoints[bjI];
+          if (!isStaticPass && isAnimActive()) {
+            var targetA = (Math.sin(t * 1.65 + bj.phase) * 0.42 + Math.sin(t * 3.1 + bj.phase) * 0.16) * windPush;
+            bj.vel += ((targetA - bj.angle) * 46 - bj.vel * 5.2 + archVelY * 0.18) * dt;
+            bj.angle += bj.vel * dt;
+            if (bj.angle > 1.35) bj.angle = 1.35;
+            if (bj.angle < -1.35) bj.angle = -1.35;
+          } else {
+            bj.angle = 0;
+            bj.vel = 0;
+          }
+          drawDynamicBowTails(ctx, bj, yShift);
+        }
+      }
+
       ctx.drawImage(staticBuf, 0, yShift, w, h);
 
       var waveX = -999;
@@ -3705,7 +4031,7 @@
           var wave = 0.2 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.6 - i * 0.55), 3);
           var breath = isStaticPass ? 0.56 : 0.3 + 0.44 * Math.pow(0.5 + 0.5 * Math.sin(t * b.speed + b.phase), 2) + wave;
           var gWave = waveX > -100 ? Math.max(0, 1 - Math.abs(b.x - waveX) / 140) : 0;
-          drawRibbedVintageBulb(ctx, b, Math.min(1, breath + b.boost + gWave * 0.55), high && !isStaticPass, evening && !isStaticPass && (high || i % 2 === 0), gWave, yShift);
+          drawRibbedVintageBulb(ctx, b, Math.min(1, breath + b.boost + gWave * 0.55), high && !isStaticPass, evening && !isStaticPass && (high || i % 2 === 0), gWave, yShift, snowCapOn);
         }
 
         if (high && sparks.length > 0) {
@@ -3762,6 +4088,9 @@
     var isSwinging = function () {
       if (celebWave.active || sparks.length > 0 || hoverX > -100 || scrollGlintEnergy > 0.04) return true;
       if (Math.abs(archOffsetY) > 0.04 || Math.abs(archVelY) > 0.18) return true;
+      for (var bjI = 0; bjI < bowJoints.length; bjI++) {
+        if (Math.abs(bowJoints[bjI].vel) > 0.12) return true;
+      }
       for (var i = 0; i < bulbs.length; i++) {
         if (Math.abs(bulbs[i].angle) > 0.38 || Math.abs(bulbs[i].vel) > 1.0 || bulbs[i].boost > 0.02) {
           return true;
@@ -3828,6 +4157,9 @@
       celebWave.active = true;
       celebWave.startMs = performance.now();
       archVelY = Math.max(-36, Math.min(36, archVelY + 18));
+      for (var bjI = 0; bjI < bowJoints.length; bjI++) {
+        bowJoints[bjI].vel += (bjI % 2 === 0 ? 2.4 : -2.4);
+      }
       for (var i = 0; i < bulbs.length; i++) bulbs[i].waved = false;
       wake();
     };
@@ -3846,6 +4178,11 @@
         if (dtMs > 260 || Math.abs(dy) < 2) return;
 
         archVelY = Math.max(-40, Math.min(40, archVelY - Math.max(-16, Math.min(16, dy * 0.26))));
+
+        var bowPush = Math.max(-3.2, Math.min(3.2, dy * 0.05));
+        for (var bjI = 0; bjI < bowJoints.length; bjI++) {
+          bowJoints[bjI].vel = Math.max(-5, Math.min(5, bowJoints[bjI].vel + bowPush * (bjI % 2 === 0 ? 1 : -1)));
+        }
 
         var impulse = Math.max(-135, Math.min(135, dy * 1.45));
         for (var i = 0; i < bulbs.length; i++) {
@@ -3921,6 +4258,7 @@
       icicleGlints = [];
       ribbonTwinkles = [];
       sparks = [];
+      bowJoints = [];
       archOffsetY = 0;
       archVelY = 0;
       celebWave.active = false;
@@ -3964,6 +4302,7 @@
     var fairyLights = [];
     var snowSparkles = [];
     var footerMotes = [];
+    var footerStars = [];
     var lanterns = [];
     var villageLights = [];
     var chimneySmoke = [];
@@ -3971,6 +4310,20 @@
     var giftHitZones = [];
     var giftSparks = [];
     var nextSmokeAt = 0;
+    var shootingStar = { active: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, len: 48, nextAt: performance.now() + 18000 };
+
+    var spawnShootingStar = function (nowMs) {
+      if (!w || !h) return;
+      var fromRight = Math.random() > 0.35;
+      shootingStar.active = true;
+      shootingStar.x = fromRight ? w * (0.58 + Math.random() * 0.32) : w * (0.15 + Math.random() * 0.3);
+      shootingStar.y = 6 + Math.random() * Math.max(12, h * 0.22);
+      shootingStar.vx = (fromRight ? -1 : 1) * (4.4 + Math.random() * 2.2);
+      shootingStar.vy = 1.15 + Math.random() * 0.85;
+      shootingStar.life = 1;
+      shootingStar.len = 42 + Math.random() * 26;
+      shootingStar.nextAt = (nowMs || performance.now()) + 21000 + Math.random() * 12000;
+    };
 
     var drawMiniLantern = function (c, x, baseY, sc) {
       c.save();
@@ -4108,6 +4461,60 @@
       var eveMul = evening ? 1.25 : 1;
       var windDrift = liveWeather.ready ? Math.min(0.8, liveWeather.wind * 0.045) : 0.12;
 
+      if (footerStars.length > 0) {
+        ctx.save();
+        for (var st = 0; st < footerStars.length; st++) {
+          var star = footerStars[st];
+          var tw = isStaticPass ? 0.75 : 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * star.speed + star.phase), 2);
+          var sa = star.alpha * tw * (evening ? 1.2 : 0.9);
+          ctx.fillStyle = "rgba(232, 240, 255, " + Math.min(0.92, sa).toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+          ctx.fill();
+          if (high && !isStaticPass && star.r > 1.25 && tw > 0.86) {
+            drawStarGlint(ctx, star.x, star.y, star.r * 2.8, "rgba(224,242,254," + (sa * 0.7).toFixed(3) + ")", 4);
+          }
+        }
+        ctx.restore();
+      }
+
+      if ((evening || deepFrost) && w >= 560) {
+        drawLunarHalo(ctx, w * 0.76, Math.min(34, h * 0.24), w < 768 ? 5.5 : 7.2, evening ? 0.5 : 0.34, isStaticPass ? 0 : t);
+      }
+
+      if (high && !isStaticPass && (evening || deepFrost || activeSeason === "newyear")) {
+        if (!shootingStar.active && nowMs >= shootingStar.nextAt) {
+          spawnShootingStar(nowMs);
+        }
+        if (shootingStar.active) {
+          shootingStar.x += shootingStar.vx;
+          shootingStar.y += shootingStar.vy;
+          shootingStar.life -= 0.026;
+          if (shootingStar.life <= 0.02 || shootingStar.x < -60 || shootingStar.x > w + 60 || shootingStar.y > h * 0.78) {
+            shootingStar.active = false;
+          } else {
+            var mag = Math.hypot(shootingStar.vx, shootingStar.vy) || 1;
+            var tx = shootingStar.x - (shootingStar.vx / mag) * shootingStar.len * shootingStar.life;
+            var ty = shootingStar.y - (shootingStar.vy / mag) * shootingStar.len * shootingStar.life;
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            var sg = ctx.createLinearGradient(shootingStar.x, shootingStar.y, tx, ty);
+            sg.addColorStop(0, "rgba(255,255,255," + (shootingStar.life * 0.94).toFixed(3) + ")");
+            sg.addColorStop(0.35, "rgba(186,230,253," + (shootingStar.life * 0.54).toFixed(3) + ")");
+            sg.addColorStop(1, "rgba(186,230,253,0)");
+            ctx.strokeStyle = sg;
+            ctx.lineWidth = 1.6;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(shootingStar.x, shootingStar.y);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+            drawStarGlint(ctx, shootingStar.x, shootingStar.y, 3.6 * shootingStar.life, "rgba(255,255,255," + shootingStar.life.toFixed(3) + ")", 4);
+            ctx.restore();
+          }
+        }
+      }
+
       if (villageLights.length > 0 && (evening || activeSeason === "newyear" || deepFrost)) {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
@@ -4185,9 +4592,10 @@
         ctx.save();
         for (var m = 0; m < footerMotes.length; m++) {
           var mo = footerMotes[m];
-          mo.x += mo.vx + windDrift + Math.sin(t * 0.9 + mo.phase) * 0.14;
-          mo.y += mo.vy;
+          mo.x += mo.vx + windDrift + Math.sin(t * 0.9 + mo.phase) * 0.14 + scrollSlipY * 0.04;
+          mo.y += mo.vy - scrollSlipY * 0.14;
           if (mo.y > h - 18) { mo.y = -4; mo.x = Math.random() * w; }
+          if (mo.y < -8) { mo.y = h - 20; mo.x = Math.random() * w; }
           if (mo.x > w + 6) mo.x = -4;
           if (mo.x < -6) mo.x = w + 4;
           var ma = mo.alpha * (0.55 + 0.45 * Math.sin(t * 2.4 + mo.phase));
@@ -4245,12 +4653,13 @@
       if (high && !isStaticPass && snowSparkles.length > 0) {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
+        var sWaveX = scrollGlintEnergy > 0.03 ? scrollAnglePos * (w + 140) - 70 : -999;
         for (var s = 0; s < snowSparkles.length; s++) {
           var sp = snowSparkles[s];
           var gl = Math.pow(0.5 + 0.5 * Math.sin(t * sp.speed + sp.phase), 6);
-          if (scrollGlintEnergy > 0.04) {
-            var sd = Math.abs(sp.x - scrollAnglePos * w);
-            if (sd < 120) gl = Math.max(gl, (1 - sd / 120) * scrollGlintEnergy);
+          if (sWaveX > -40) {
+            var sd = Math.abs(sp.x - sWaveX);
+            if (sd < 130) gl = Math.max(gl, (1 - sd / 130) * scrollGlintEnergy);
           }
           if (gl > 0.24) {
             drawPrismaticGlint(ctx, sp.x, sp.y, sp.r * (0.65 + gl * 0.9), gl * 0.92);
@@ -4286,12 +4695,14 @@
         fairyLights = [];
         snowSparkles = [];
         footerMotes = [];
+        footerStars = [];
         lanterns = [];
         villageLights = [];
         chimneySmoke = [];
         giftBowGlints = [];
         giftHitZones = [];
         giftSparks = [];
+        shootingStar.active = false;
         return;
       }
 
@@ -4315,21 +4726,25 @@
       fairyLights = [];
       snowSparkles = [];
       footerMotes = [];
+      footerStars = [];
       lanterns = [];
       villageLights = [];
       chimneySmoke = [];
       giftBowGlints = [];
       giftHitZones = [];
       giftSparks = [];
+      shootingStar.active = false;
 
-      var starCount = w < 640 ? 12 : 26;
+      var starCount = w < 640 ? 14 : 30;
       for (var st = 0; st < starCount; st++) {
-        var stx = rng() * w;
-        var sty = 6 + rng() * Math.max(18, h * 0.45);
-        sCtx.fillStyle = "rgba(226, 232, 240, " + (0.14 + rng() * 0.34).toFixed(2) + ")";
-        sCtx.beginPath();
-        sCtx.arc(stx, sty, 0.7 + rng() * 0.9, 0, Math.PI * 2);
-        sCtx.fill();
+        footerStars.push({
+          x: rng() * w,
+          y: 6 + rng() * Math.max(18, h * 0.44),
+          r: 0.7 + rng() * 0.95,
+          alpha: 0.22 + rng() * 0.44,
+          phase: rng() * 6.28,
+          speed: 1.1 + rng() * 2.4
+        });
       }
 
       drawDistantConiferForest(sCtx, w, h, rng);
@@ -4536,7 +4951,7 @@
     };
 
     var loopTask = registerLoopTask(stepFooter, function () {
-      if (giftSparks.length > 0) return 0;
+      if (giftSparks.length > 0 || shootingStar.active) return 0;
       return isHighActive() ? 36 : 64;
     });
 
@@ -4572,6 +4987,11 @@
       resize: function () {
         loopTask.stop();
         renderStatic();
+        wake();
+      },
+      triggerShootingStar: function () {
+        if (!isHighActive()) return;
+        spawnShootingStar(performance.now());
         wake();
       }
     };
@@ -4609,7 +5029,7 @@
     var snowSprites = createSnowflakeSprites();
     var w = 0, h = 0, dpr = 1, isVisible = true, clickBound = false;
     var windX = 0, windY = 0, targetWindX = 0, targetWindY = 0;
-    var cursorX = -999, cursorY = -999, lastHeroMoveX = 0, lastTreeShedMs = 0, lastFrameTs = 0;
+    var cursorX = -999, cursorY = -999, lastHeroMoveX = 0, lastTreeShedMs = 0, lastOrnHitMs = 0, lastFrameTs = 0;
     var horizonBackBuf = null, horizonFrontBuf = null, horizonHeight = 72;
     var backParticles = [], frontParticles = [], pozemka = [];
     var heroTrees = [], landingZones = [], landingGlints = [], landingPuffs = [];
@@ -4722,13 +5142,16 @@
       fc.stroke();
 
       var rngT = makeRng(2026441);
-      var twCount = w < 768 ? 10 : 22;
+      var twCount = w < 768 ? 12 : 26;
       for (var tw = 0; tw < twCount; tw++) {
         var tx = 18 + rngT() * Math.max(20, w - 36);
+        var yL = sampleHorizonTopY(Math.max(0, tx - 14));
+        var yR = sampleHorizonTopY(Math.min(w, tx + 14));
         var ty = sampleHorizonTopY(tx) + 6 + rngT() * 24;
         horizonTwinkles.push({
           x: tx,
           y: Math.min(h - 6, ty),
+          slope: Math.max(-1, Math.min(1, (yR - yL) * 0.16)),
           r: 2.0 + rngT() * 1.8,
           phase: rngT() * 6.28,
           speed: 1.8 + rngT() * 2.4
@@ -5031,6 +5454,8 @@
       var high = isHighActive();
       var warmLitScene = high && activeSeason === "newyear";
       var evening = isEveningScene();
+      var slipY = scrollSlipY;
+      var slipAbs = Math.abs(slipY);
 
       for (var i = 0; i < list.length; i++) {
         var p = list[i];
@@ -5044,11 +5469,12 @@
             curlX = Math.sin(t * 1.2 + p.phase) * p.sway;
           }
 
-          var stepVx = (p.vx + curlX + (windX * 1.65 + gust + weatherWind + sq * 2.55) * p.depth) * speedScale;
-          var stepVy = (Math.max(0.16, p.vy + curlY + sq * 0.38 * p.depth) + windY * 0.28 * p.depth) * speedScale;
+          var slipSwirlX = slipAbs > 0.15 ? Math.sin(p.phase + t * 2.2) * slipAbs * 0.075 * p.depth : 0;
+          var stepVx = (p.vx + curlX + slipSwirlX + (windX * 1.65 + gust + weatherWind + sq * 2.55) * p.depth) * speedScale;
+          var stepVy = (p.vy + curlY + sq * 0.38 * p.depth + windY * 0.28 * p.depth - slipY * 0.22 * p.depth) * speedScale;
           p.x += stepVx;
           p.y += stepVy;
-          p.rot += (p.vrot + (gust + curlX * 0.4 + weatherWind * 0.5 + sq * 1.6) * 0.008) * speedScale;
+          p.rot += (p.vrot + (gust + curlX * 0.4 + weatherWind * 0.5 + sq * 1.6 + slipAbs * 0.14) * 0.008) * speedScale;
           p.tumble += p.vtumble * speedScale;
 
           if (allowVortex && cursorX > 0 && p.sprite !== 5) {
@@ -5062,7 +5488,7 @@
             }
           }
 
-          if (checkLandings && p.sprite < 4 && landingZones.length > 0 && landingGlints.length < 28) {
+          if (checkLandings && stepVy > 0 && p.sprite < 4 && landingZones.length > 0 && landingGlints.length < 28) {
             for (var lz = 0; lz < landingZones.length; lz++) {
               var z = landingZones[lz];
               if (prevY <= z.y && p.y >= z.y && p.x >= z.x1 && p.x <= z.x2 && Math.random() < 0.38) {
@@ -5093,6 +5519,7 @@
           }
 
           if (p.y > h + 30) { p.y = -26; p.x = Math.random() * w; }
+          if (p.y < -34) { p.y = h + 24; p.x = Math.random() * w; }
           if (p.x > w + 32) p.x = -28;
           if (p.x < -32) p.x = w + 28;
 
@@ -5105,12 +5532,13 @@
               warmFactor = Math.min(0.9, Math.max(topWarm, rightWarm));
             }
 
-            if (high && p.depth > 1.4 && sq > 0.22) {
-              var streakLen = Math.min(26, (Math.abs(stepVx) + Math.abs(stepVy)) * sq * 3.1);
+            if (high && p.depth > 1.4 && (sq > 0.22 || slipAbs > 4.5)) {
+              var blurStrength = Math.max(sq, Math.min(1, slipAbs / 14));
+              var streakLen = Math.min(26, (Math.abs(stepVx) + Math.abs(stepVy)) * blurStrength * 3.1);
               if (streakLen > 3) {
                 var sGrad = ctx.createLinearGradient(p.x, p.y, p.x - stepVx * 3.0, p.y - stepVy * 3.0);
                 var sRgb = warmFactor > 0.35 ? "254,243,199" : "232,246,255";
-                sGrad.addColorStop(0, "rgba(" + sRgb + "," + (p.alpha * sq * 0.42).toFixed(3) + ")");
+                sGrad.addColorStop(0, "rgba(" + sRgb + "," + (p.alpha * blurStrength * 0.42).toFixed(3) + ")");
                 sGrad.addColorStop(1, "rgba(" + sRgb + ",0)");
                 ctx.strokeStyle = sGrad;
                 ctx.lineWidth = Math.max(1.2, p.size * 0.14);
@@ -5139,8 +5567,9 @@
           }
         } else if (p.kind === "diamond") {
           p.x += (p.vx + (weatherWind + sq * 1.4) * 0.4 + Math.sin(t * 1.4 + p.phase) * 0.18) * speedScale;
-          p.y += p.vy * speedScale;
+          p.y += (p.vy - slipY * 0.08) * speedScale;
           if (p.y > h + 10) { p.y = -8; p.x = Math.random() * w; }
+          if (p.y < -12) { p.y = h + 6; p.x = Math.random() * w; }
           if (p.x > w + 10) p.x = -8;
           var dtTw = Math.pow(0.5 + 0.5 * Math.sin(t * p.speed + p.phase), 4);
           if (dtTw > 0.18) {
@@ -5148,8 +5577,9 @@
           }
         } else if (p.kind === "spark") {
           p.x += (p.vx + windX * 0.7) * speedScale;
-          p.y += (p.vy + Math.sin(t * 2 + p.phase) * 0.16) * speedScale;
+          p.y += (p.vy + Math.sin(t * 2 + p.phase) * 0.16 - slipY * 0.12) * speedScale;
           if (p.y < -14) { p.y = h + 12; p.x = Math.random() * w; }
+          if (p.y > h + 16) { p.y = -10; p.x = Math.random() * w; }
           if (p.x > w + 14) p.x = -12;
           if (p.x < -14) p.x = w + 12;
           var tw = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 3.6 + p.phase), 2);
@@ -5240,7 +5670,7 @@
       }
     };
 
-    var drawGroundedHeroBackdrop = function (t, isStaticPass) {
+    var drawGroundedHeroBackdrop = function (t, isStaticPass, dt) {
       var isCold = activeSeason === "newyear" || activeSeason === "winter";
       if (!isCold) return;
 
@@ -5265,7 +5695,7 @@
         bCtx.restore();
 
         if (!isStaticPass && isHighActive()) {
-          paintTreeLiveLights(bCtx, ht.tree, ht.x, ht.y, t, ht.alpha, ti === 0 ? starBoost : starBoost * 0.5, squall.strength, treeImpulses[ti] || 0);
+          paintTreeLiveLights(bCtx, ht.tree, ht.x, ht.y, t, ht.alpha, ti === 0 ? starBoost : starBoost * 0.5, squall.strength, treeImpulses[ti] || 0, dt || 0.016);
         } else {
           paintTreeStatic(bCtx, ht.tree, ht.x, ht.y, ht.alpha);
         }
@@ -5278,11 +5708,23 @@
       if (!isStaticPass && isHighActive() && horizonTwinkles.length > 0) {
         bCtx.save();
         bCtx.globalCompositeOperation = "lighter";
+        var viewSlope = cursorX > 0 ? (cursorX / Math.max(1, w) - 0.5) * 2 : Math.sin(scrollAnglePos * Math.PI * 2 + t * 0.35);
+        var waveX = scrollGlintEnergy > 0.03 ? scrollAnglePos * (w + 160) - 80 : -999;
+
         for (var tw = 0; tw < horizonTwinkles.length; tw++) {
           var htw = horizonTwinkles[tw];
           var gl = Math.pow(0.5 + 0.5 * Math.sin(t * htw.speed + htw.phase), 6);
-          if (gl > 0.25) {
-            drawPrismaticGlint(bCtx, htw.x, htw.y, htw.r * (0.6 + gl * 0.9), gl * 0.9);
+          var slopeAlign = Math.max(0, 1 - Math.abs((htw.slope || 0) - viewSlope * 0.85) * 1.1);
+          if (waveX > -40) {
+            var wd = Math.abs(htw.x - waveX);
+            if (wd < 145) gl = Math.max(gl, (1 - wd / 145) * (0.45 + slopeAlign * 0.55) * scrollGlintEnergy);
+          }
+          if (cursorX > 0 && cursorY > h - horizonHeight - 40) {
+            var cd = Math.abs(htw.x - cursorX);
+            if (cd < 130) gl = Math.max(gl, (1 - cd / 130) * (0.4 + slopeAlign * 0.6) * 0.96);
+          }
+          if (gl > 0.24) {
+            drawPrismaticGlint(bCtx, htw.x, htw.y, htw.r * (0.62 + gl * 0.95), gl * 0.92);
           }
         }
         bCtx.restore();
@@ -5294,7 +5736,10 @@
       if (!w || !h) return;
       bCtx.clearRect(0, 0, w, h);
       fCtx.clearRect(0, 0, w, h);
-      drawGroundedHeroBackdrop(0, true);
+      if ((activeSeason === "newyear" || activeSeason === "winter") && (isEveningScene() || isDeepFrost()) && w >= 768) {
+        drawLunarHalo(bCtx, w * 0.86, Math.min(130, h * 0.2), 11, isEveningScene() ? 0.42 : 0.28, 0);
+      }
+      drawGroundedHeroBackdrop(0, true, 0.016);
     };
 
     var drawFrame = function (ts) {
@@ -5410,20 +5855,25 @@
           }
         }
         bCtx.restore();
+
+        if ((isEveningScene() || isDeepFrost()) && w >= 768) {
+          drawLunarHalo(bCtx, w * 0.86, Math.min(130, h * 0.2), w >= 1200 ? 12 : 9.5, isEveningScene() ? 0.44 : 0.28, t);
+        }
       }
 
-      drawGroundedHeroBackdrop(t, false);
+      drawGroundedHeroBackdrop(t, false, dt);
       updateAndDrawList(bCtx, backParticles, t, gust, speedScale, high, false);
 
       if (high) {
         if (isCold && pozemka.length > 0) {
           var pWind = (liveWeather.ready ? Math.max(0.7, Math.min(2.6, 0.7 + liveWeather.wind * 0.14)) : 1) + squall.strength * 1.45;
+          var pzLiftScroll = Math.max(0, Math.min(16, Math.abs(scrollSlipY) * 0.9));
           fCtx.save();
           for (var pz = 0; pz < pozemka.length; pz++) {
             var pw = pozemka[pz];
             pw.x += (pw.speed * pWind + Math.max(0, gust) * 0.8 + Math.max(0, windX) * 0.9);
             if (pw.x - pw.len > w + 20) pw.x = -pw.len - Math.random() * 40;
-            var py = sampleHorizonTopY(Math.max(0, Math.min(w, pw.x))) - pw.lift + Math.sin(t * 2.4 + pw.phase) * 4.5;
+            var py = sampleHorizonTopY(Math.max(0, Math.min(w, pw.x))) - pw.lift - pzLiftScroll + Math.sin(t * 2.4 + pw.phase) * 4.5;
             var pGrad = fCtx.createLinearGradient(pw.x - pw.len, py, pw.x, py);
             pGrad.addColorStop(0, "rgba(255,255,255,0)");
             pGrad.addColorStop(0.5, "rgba(240,249,255," + Math.min(0.55, pw.alpha * (1 + squall.strength * 0.65)).toFixed(3) + ")");
@@ -5445,7 +5895,7 @@
           for (var tp = 0; tp < treePowder.length; tp++) {
             var pd = treePowder[tp];
             pd.x += pd.vx + tpWind * 0.4 + windX * 0.45;
-            pd.y += pd.vy;
+            pd.y += pd.vy - scrollSlipY * 0.1;
             pd.vy += 0.018;
             pd.vx *= 0.985;
             pd.life -= pd.decay;
@@ -5549,6 +5999,12 @@
           if (dx * dx + dy * dy <= 1600) {
             starBoost = 1;
             treeImpulseVels[i] += 2.2;
+            if (ht.tree.swingOrnaments) {
+              for (var oi = 0; oi < ht.tree.swingOrnaments.length; oi++) {
+                ht.tree.swingOrnaments[oi].vel += (oi % 2 === 0 ? 1 : -1) * 2.4;
+                ht.tree.swingOrnaments[oi].boost = 1;
+              }
+            }
             shedTreeSnow(ht, null, null, 14, 0.8);
             var palette = ["254,240,138", "255,255,255", "251,191,36", "125,211,252"];
             for (var p = 0; p < 28; p++) {
@@ -5625,20 +6081,45 @@
         targetWindY = (cursorY / rect.height - 0.5) * 1.1;
 
         var now = performance.now();
-        if ((activeSeason === "newyear" || activeSeason === "winter") && heroTrees.length > 0 && now - lastTreeShedMs > 110) {
+        if ((activeSeason === "newyear" || activeSeason === "winter") && heroTrees.length > 0) {
           var moveDx = cursorX - prevX;
-          for (var ti = 0; ti < heroTrees.length; ti++) {
-            var ht = heroTrees[ti];
-            var tx0 = ht.x + ht.tree.w * 0.12;
-            var tx1 = ht.x + ht.tree.w * 0.88;
-            var ty0 = ht.y + ht.tree.h * 0.14;
-            var ty1 = ht.y + ht.tree.h * 0.88;
-            if (cursorX >= tx0 && cursorX <= tx1 && cursorY >= ty0 && cursorY <= ty1) {
-              lastTreeShedMs = now;
-              var dir = moveDx === 0 ? 1 : moveDx > 0 ? 1 : -1;
-              treeImpulseVels[ti] = Math.max(-4.5, Math.min(4.5, treeImpulseVels[ti] + dir * Math.min(2.4, Math.max(0.7, Math.abs(moveDx) * 0.08))));
-              shedTreeSnow(ht, cursorX, cursorY, 5, dir * 0.85);
-              break;
+          var dir = moveDx === 0 ? 1 : moveDx > 0 ? 1 : -1;
+
+          if (now - lastOrnHitMs > 55) {
+            for (var oi0 = 0; oi0 < heroTrees.length; oi0++) {
+              var oht = heroTrees[oi0];
+              var sOrns = oht.tree && oht.tree.swingOrnaments;
+              if (!sOrns || sOrns.length === 0) continue;
+              for (var oj = 0; oj < sOrns.length; oj++) {
+                var orn = sOrns[oj];
+                var ocx = oht.x + orn.x;
+                var ocy = oht.y + orn.y + orn.sprite.cyOffset;
+                var odx = cursorX - ocx, ody = cursorY - ocy;
+                if (odx * odx + ody * ody < 540 && orn.boost < 0.55) {
+                  lastOrnHitMs = now;
+                  orn.vel = Math.max(-5.2, Math.min(5.2, orn.vel - dir * Math.min(4.2, Math.max(1.8, Math.abs(moveDx) * 0.2))));
+                  orn.boost = 1;
+                  treeImpulseVels[oi0] = Math.max(-4.5, Math.min(4.5, treeImpulseVels[oi0] + dir * 0.9));
+                  shedTreeSnow(oht, ocx, ocy, 4, dir * 0.7);
+                  break;
+                }
+              }
+            }
+          }
+
+          if (now - lastTreeShedMs > 110) {
+            for (var ti = 0; ti < heroTrees.length; ti++) {
+              var ht = heroTrees[ti];
+              var tx0 = ht.x + ht.tree.w * 0.12;
+              var tx1 = ht.x + ht.tree.w * 0.88;
+              var ty0 = ht.y + ht.tree.h * 0.14;
+              var ty1 = ht.y + ht.tree.h * 0.88;
+              if (cursorX >= tx0 && cursorX <= tx1 && cursorY >= ty0 && cursorY <= ty1) {
+                lastTreeShedMs = now;
+                treeImpulseVels[ti] = Math.max(-4.5, Math.min(4.5, treeImpulseVels[ti] + dir * Math.min(2.4, Math.max(0.7, Math.abs(moveDx) * 0.08))));
+                shedTreeSnow(ht, cursorX, cursorY, 5, dir * 0.85);
+                break;
+              }
             }
           }
         }
@@ -5840,6 +6321,11 @@
     triggerSquall: function () {
       if (heroCtrl && typeof heroCtrl.triggerSquall === "function") {
         heroCtrl.triggerSquall();
+      }
+    },
+    triggerShootingStar: function () {
+      if (footerCtrl && typeof footerCtrl.triggerShootingStar === "function") {
+        footerCtrl.triggerShootingStar();
       }
     },
     showPreviewBar: mountPreviewBar
