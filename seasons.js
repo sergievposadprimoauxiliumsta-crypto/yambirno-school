@@ -16,7 +16,7 @@
 
   var GARLAND_TONES = ["gold", "ruby", "ice", "pearl", "emerald"];
   var BULB_PAL = {
-    gold:    { rgb: "253,224,71",  core: "#fffef0", mid: "#facc15", deep: "#b45309", dark: "#451a03" },
+    gold:    { rgb: "253,224,71",  core: "#fffef2", mid: "#facc15", deep: "#b45309", dark: "#451a03" },
     ice:     { rgb: "125,211,252", core: "#f0f9ff", mid: "#38bdf8", deep: "#1d4ed8", dark: "#172554" },
     pearl:   { rgb: "255,244,218", core: "#ffffff", mid: "#fde68a", deep: "#d97706", dark: "#451a03" },
     ruby:    { rgb: "251,113,133", core: "#fff1f2", mid: "#f43f5e", deep: "#9f1239", dark: "#4c0519" },
@@ -214,7 +214,7 @@
     for (var k = 0; k < count / 2; k++) {
       ctx.save();
       if (k > 0) ctx.rotate(Math.PI / 4);
-      var rr = k > 0 ? r * 0.5 : r;
+      var rr = k > 0 ? r * 0.48 : r;
       ctx.beginPath();
       ctx.moveTo(0, -rr);
       ctx.quadraticCurveTo(0, 0, rr, 0);
@@ -228,11 +228,12 @@
   }
 
   /* ========================================================================
-     1. Pre-Baked Cinema Sprite & Texture Atlas:
-        - 64x64 Crystalline Snow-Grain Tile
-        - 4 Botanical Conifer Sprig Stamps (tapered needles + frost + AO)
-        - Dual-Stage Glow + Anamorphic Optical Flare Sprites
-        - 6 Detailed Snowflake & Bokeh Sprites
+     1. Pre-Baked Photorealistic Botanical & Optical Texture Atlas:
+        - 64x64 Crystalline Snow-Grain Micro-Noise Tile
+        - 8 Natural Siberian Spruce Branchlet Stamps (Zero oval blobs, crisp
+          tapered needles + woody shoots + subtle frosted tips)
+        - Dual-Stage Jewel Glow + Anamorphic Optical Lens-Flare Sprites
+        - 6 Crystalline Snowflake & Depth-of-Field Bokeh Sprites
      ======================================================================== */
 
   var bakedSnowTile = null;
@@ -247,22 +248,22 @@
     c.height = 64;
     var ctx = c.getContext("2d");
     if (!ctx) return null;
-    var rng = makeRng(20269933);
+    var rng = makeRng(20269977);
 
-    for (var i = 0; i < 280; i++) {
+    for (var i = 0; i < 310; i++) {
       var x = rng() * 64;
       var y = rng() * 64;
       var roll = rng();
-      if (roll < 0.48) {
-        ctx.fillStyle = "rgba(255, 255, 255, " + (0.3 + rng() * 0.48).toFixed(2) + ")";
-        ctx.fillRect(x, y, 1.35, 1.35);
+      if (roll < 0.5) {
+        ctx.fillStyle = "rgba(255, 255, 255, " + (0.34 + rng() * 0.5).toFixed(2) + ")";
+        ctx.fillRect(x, y, 1.3, 1.3);
       } else if (roll < 0.8) {
-        ctx.fillStyle = "rgba(186, 230, 253, " + (0.14 + rng() * 0.24).toFixed(2) + ")";
-        ctx.fillRect(x, y, 1.8, 1.2);
+        ctx.fillStyle = "rgba(186, 230, 253, " + (0.16 + rng() * 0.24).toFixed(2) + ")";
+        ctx.fillRect(x, y, 1.7, 1.15);
       } else {
-        ctx.fillStyle = "rgba(125, 211, 252, " + (0.12 + rng() * 0.16).toFixed(2) + ")";
+        ctx.fillStyle = "rgba(125, 211, 252, " + (0.12 + rng() * 0.18).toFixed(2) + ")";
         ctx.beginPath();
-        ctx.arc(x, y, 0.75 + rng() * 1.1, 0, Math.PI * 2);
+        ctx.arc(x, y, 0.7 + rng() * 1.0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -277,7 +278,7 @@
       var pat = ctx.createPattern(tile, "repeat");
       if (!pat) return;
       ctx.save();
-      ctx.globalAlpha = alpha || 0.76;
+      ctx.globalAlpha = alpha || 0.78;
       ctx.fillStyle = pat;
       ctx.fill();
       ctx.restore();
@@ -287,87 +288,84 @@
   function getSpruceStamps() {
     if (bakedSpruceStamps) return bakedSpruceStamps;
     var stamps = [];
-    // 0: deep interior shadow sprig, 1: rich spruce mid, 2: sunlit emerald, 3: frost-dusted outer tip
+    // 4 depth tones x 2 botanical shapes = 8 organic conifer branchlets
     var palettes = [
-      { stem: "#1a1109", base: "#031b13", mid: "#073526", tip: "#0e523a", frost: 0.05 },
-      { stem: "#2b190d", base: "#052a1d", mid: "#0d573d", tip: "#1b7c54", frost: 0.12 },
-      { stem: "#382112", base: "#083c2a", mid: "#156d49", tip: "#299d66", frost: 0.22 },
-      { stem: "#3d2515", base: "#0b4632", mid: "#1a7d54", tip: "#52b788", frost: 0.55 }
+      { stem: "#181008", base: "#021810", mid: "#062e20", tip: "#0c4b34", frost: 0.04 },
+      { stem: "#24160b", base: "#042519", mid: "#0b4d35", tip: "#166f4b", frost: 0.1 },
+      { stem: "#331e0f", base: "#063625", mid: "#136544", tip: "#25915e", frost: 0.2 },
+      { stem: "#3b2313", base: "#0a422e", mid: "#18764f", tip: "#46aa7b", frost: 0.52 }
     ];
 
-    for (var s = 0; s < palettes.length; s++) {
-      var p = palettes[s];
+    for (var s = 0; s < 8; s++) {
+      var p = palettes[Math.floor(s / 2)];
+      var variant = s % 2;
       var c = doc.createElement("canvas");
-      c.width = 56;
-      c.height = 44;
+      c.width = 72;
+      c.height = 52;
       var ctx = c.getContext("2d");
       if (!ctx) continue;
-      var rng = makeRng(7001 + s * 919);
+      var rng = makeRng(8201 + s * 1307);
 
-      // Soft conifer core mass for realistic volume (no bald gaps)
-      var bg = ctx.createRadialGradient(26, 22, 2, 26, 22, 21);
-      bg.addColorStop(0, p.base);
-      bg.addColorStop(0.68, p.mid);
-      bg.addColorStop(1, "rgba(4, 30, 20, 0)");
-      ctx.fillStyle = bg;
-      ctx.beginPath();
-      ctx.ellipse(27, 22, 21, 12, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Central woody shoot
+      // Subtle central brown woody twig with slight natural upward/downward arch
+      var curveY = variant === 0 ? 23.5 : 28.5;
       ctx.strokeStyle = p.stem;
-      ctx.lineWidth = 2.1;
+      ctx.lineWidth = 2.0;
       ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(4, 22);
-      ctx.quadraticCurveTo(26, 20.5, 48, 22);
+      ctx.moveTo(4, 26);
+      ctx.quadraticCurveTo(34, curveY, 62, 26);
       ctx.stroke();
 
-      // 30 tapered curved botanical pine needles fanning naturally forward
-      var count = 30;
-      for (var n = 0; n < count; n++) {
-        var u = (n + 0.4) / count;
-        var ox = 6 + u * 40;
-        var oy = 21.5 + (rng() - 0.5) * 2.2;
-        var side = n % 2 === 0 ? -1 : 1;
-        var ang = side * (0.48 + (1 - u * 0.42) * 0.52 + (rng() - 0.5) * 0.22);
-        var nl = (12.5 + rng() * 6.5) * (1 - u * 0.32);
-        var ex = ox + Math.cos(ang) * nl;
-        var ey = oy + Math.sin(ang) * nl;
-        var ctrlX = ox + Math.cos(ang * 0.65) * nl * 0.58;
-        var ctrlY = oy + Math.sin(ang * 0.65) * nl * 0.58;
+      // 46 individual tapered botanical pine needles in 2 density layers (no oval blob!)
+      for (var layer = 0; layer < 2; layer++) {
+        var nCount = layer === 0 ? 22 : 24;
+        for (var n = 0; n < nCount; n++) {
+          var u = (n + 0.35 + (rng() - 0.5) * 0.25) / nCount;
+          u = Math.max(0.02, Math.min(0.96, u));
+          var omu = 1 - u;
+          var ox = omu * omu * 4 + 2 * omu * u * 34 + u * u * 62;
+          var oy = omu * omu * 26 + 2 * omu * u * curveY + u * u * 26 + (rng() - 0.5) * 2.4;
+          var side = n % 2 === 0 ? -1 : 1;
+          var spread = (layer === 0 ? 0.58 : 0.42) + (1 - u * 0.45) * 0.48 + (rng() - 0.5) * 0.26;
+          var ang = side * spread;
+          var nl = (layer === 0 ? 11.5 : 15.5) * (1 - u * 0.36) * (0.78 + rng() * 0.42);
 
-        var ng = ctx.createLinearGradient(ox, oy, ex, ey);
-        ng.addColorStop(0, p.base);
-        ng.addColorStop(0.55, p.mid);
-        ng.addColorStop(1, p.tip);
-        ctx.strokeStyle = ng;
-        ctx.lineWidth = 1.65 - u * 0.35;
-        ctx.beginPath();
-        ctx.moveTo(ox, oy);
-        ctx.quadraticCurveTo(ctrlX, ctrlY, ex, ey);
-        ctx.stroke();
+          var ex = ox + Math.cos(ang) * nl;
+          var ey = oy + Math.sin(ang) * nl;
+          var cx = ox + Math.cos(ang * 0.62) * nl * 0.56;
+          var cy = oy + Math.sin(ang * 0.62) * nl * 0.56;
 
-        // Delicate frost tip on outer needles
-        if (rng() < p.frost) {
-          ctx.strokeStyle = "rgba(235, 248, 255, 0.78)";
-          ctx.lineWidth = 0.95;
+          var ng = ctx.createLinearGradient(ox, oy, ex, ey);
+          ng.addColorStop(0, p.base);
+          ng.addColorStop(0.55, layer === 0 ? p.base : p.mid);
+          ng.addColorStop(1, layer === 0 ? p.mid : p.tip);
+          ctx.strokeStyle = ng;
+          ctx.lineWidth = (layer === 0 ? 1.85 : 1.35) - u * 0.3;
           ctx.beginPath();
-          ctx.moveTo(ox + (ex - ox) * 0.66, oy + (ey - oy) * 0.66);
-          ctx.lineTo(ex, ey);
+          ctx.moveTo(ox, oy);
+          ctx.quadraticCurveTo(cx, cy, ex, ey);
           ctx.stroke();
+
+          if (layer === 1 && rng() < p.frost) {
+            ctx.strokeStyle = "rgba(235, 248, 255, 0.82)";
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(ox + (ex - ox) * 0.64, oy + (ey - oy) * 0.64);
+            ctx.lineTo(ex, ey);
+            ctx.stroke();
+          }
         }
       }
 
-      // Forward terminal needle tuft at branch tip
-      for (var t = -2; t <= 2; t++) {
-        var ta = t * 0.22;
-        var tl = 8 + rng() * 3.5;
-        ctx.strokeStyle = rng() < p.frost ? "rgba(232, 246, 255, 0.8)" : p.tip;
-        ctx.lineWidth = 1.15;
+      // Forward terminal shoot needles at tip of branchlet
+      for (var t = -3; t <= 3; t++) {
+        var ta = t * 0.19 + (rng() - 0.5) * 0.08;
+        var tl = 8.5 + rng() * 4.5 - Math.abs(t) * 0.7;
+        ctx.strokeStyle = rng() < p.frost ? "rgba(236, 248, 255, 0.84)" : p.tip;
+        ctx.lineWidth = 1.1;
         ctx.beginPath();
-        ctx.moveTo(46, 22);
-        ctx.lineTo(46 + Math.cos(ta) * tl, 22 + Math.sin(ta) * tl);
+        ctx.moveTo(60, 26);
+        ctx.lineTo(60 + Math.cos(ta) * tl, 26 + Math.sin(ta) * tl);
         ctx.stroke();
       }
       stamps.push(c);
@@ -388,11 +386,12 @@
       var ctx = c.getContext("2d");
       if (!ctx) continue;
       var rgb = tone === "white" ? "240,249,255" : (BULB_PAL[tone] ? BULB_PAL[tone].rgb : BULB_PAL.gold.rgb);
-      var g = ctx.createRadialGradient(36, 36, 1.2, 36, 36, 35);
-      g.addColorStop(0, "rgba(255,255,255,0.98)");
-      g.addColorStop(0.18, "rgba(" + rgb + ",0.88)");
-      g.addColorStop(0.45, "rgba(" + rgb + ",0.34)");
-      g.addColorStop(0.76, "rgba(" + rgb + ",0.09)");
+      // Tighter jewel core with crisp rich colored falloff (never milky wash!)
+      var g = ctx.createRadialGradient(36, 36, 0.8, 36, 36, 35);
+      g.addColorStop(0, "rgba(255,255,255,0.96)");
+      g.addColorStop(0.14, "rgba(" + rgb + ",0.86)");
+      g.addColorStop(0.38, "rgba(" + rgb + ",0.32)");
+      g.addColorStop(0.7, "rgba(" + rgb + ",0.08)");
       g.addColorStop(1, "rgba(" + rgb + ",0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, 72, 72);
@@ -415,26 +414,24 @@
       if (!ctx) continue;
       var rgb = tone === "white" ? "240,249,255" : (BULB_PAL[tone] ? BULB_PAL[tone].rgb : BULB_PAL.gold.rgb);
 
-      // Horizontal optical camera lens streak
       var hg = ctx.createLinearGradient(0, 14, 96, 14);
       hg.addColorStop(0, "rgba(" + rgb + ",0)");
-      hg.addColorStop(0.32, "rgba(" + rgb + ",0.22)");
-      hg.addColorStop(0.5, "rgba(255,255,255,0.92)");
-      hg.addColorStop(0.68, "rgba(" + rgb + ",0.22)");
+      hg.addColorStop(0.34, "rgba(" + rgb + ",0.22)");
+      hg.addColorStop(0.5, "rgba(255,255,255,0.94)");
+      hg.addColorStop(0.66, "rgba(" + rgb + ",0.22)");
       hg.addColorStop(1, "rgba(" + rgb + ",0)");
       ctx.fillStyle = hg;
       ctx.beginPath();
-      ctx.ellipse(48, 14, 46, 2.6, 0, 0, Math.PI * 2);
+      ctx.ellipse(48, 14, 46, 2.3, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Short crisp vertical cross-glint
       var vg = ctx.createLinearGradient(48, 1, 48, 27);
       vg.addColorStop(0, "rgba(" + rgb + ",0)");
-      vg.addColorStop(0.5, "rgba(255,255,255,0.75)");
+      vg.addColorStop(0.5, "rgba(255,255,255,0.78)");
       vg.addColorStop(1, "rgba(" + rgb + ",0)");
       ctx.fillStyle = vg;
       ctx.beginPath();
-      ctx.ellipse(48, 14, 2.2, 12.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(48, 14, 2.0, 12.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
       map[tone] = c;
@@ -462,7 +459,6 @@
 
   function createSnowflakeSprites() {
     var sprites = [];
-    // 0,1,2: intricate 6-fold stellar dendrites, 3: hexagonal crystal plate, 4: soft powder puff, 5: cinema bokeh
     for (var type = 0; type < 6; type++) {
       var size = type === 5 ? 58 : type === 4 ? 22 : type === 3 ? 34 : 46;
       var c = doc.createElement("canvas");
@@ -561,7 +557,6 @@
           ctx.restore();
         }
 
-        // Inner hexagonal crystal ring
         ctx.strokeStyle = "rgba(224, 242, 254, 0.92)";
         ctx.fillStyle = "rgba(240, 249, 255, 0.88)";
         ctx.lineWidth = 1.05;
@@ -583,21 +578,57 @@
   }
 
   /* ========================================================================
-     2. Photorealistic 3D Spruce Tree (Botanical Sprig Stamps, Gravity-Draped
-        SSS Snow Ledges, Pearl Bead Garland, Dual-Finish Ornaments, 3D Star)
+     2. Shared Photorealistic Props:
+        - Natural Botanical Pine Boughs (8 sprig variants)
+        - Sculpted Blown-Glass Baubles with Reflections & Gold Caps
+        - Imbricated Frosted Pinecones, Serrated Holly Leaves, Velvet Bows
+        - Museum-Quality 2.5D Isometric Gift Boxes (5 Luxury Wrap Styles!)
      ======================================================================== */
+
+  function drawOrganicSnowClump(ctx, ptsTop, ptsBot, grainAlpha) {
+    if (!ptsTop || ptsTop.length < 2) return;
+    var minY = 1e9, maxY = -1e9;
+    for (var i = 0; i < ptsTop.length; i++) {
+      if (ptsTop[i].y < minY) minY = ptsTop[i].y;
+      if (ptsBot[i].y > maxY) maxY = ptsBot[i].y;
+    }
+
+    // Contact AO shadow beneath snow onto foliage/surface
+    ctx.fillStyle = "rgba(4, 20, 42, 0.34)";
+    ctx.beginPath();
+    ctx.moveTo(ptsTop[0].x, ptsTop[0].y + 2.2);
+    for (var a = 1; a < ptsTop.length; a++) ctx.lineTo(ptsTop[a].x, ptsTop[a].y + 2.2);
+    for (var b = ptsBot.length - 1; b >= 0; b--) ctx.lineTo(ptsBot[b].x, ptsBot[b].y + 2.8);
+    ctx.closePath();
+    ctx.fill();
+
+    // SSS snow body gradient
+    var sGrad = ctx.createLinearGradient(0, minY - 1, 0, maxY + 2);
+    sGrad.addColorStop(0, "rgba(255, 255, 255, 0.99)");
+    sGrad.addColorStop(0.5, "rgba(238, 247, 255, 0.95)");
+    sGrad.addColorStop(0.84, "rgba(176, 222, 253, 0.88)");
+    sGrad.addColorStop(1, "rgba(116, 186, 248, 0.72)");
+    ctx.fillStyle = sGrad;
+
+    ctx.beginPath();
+    ctx.moveTo(ptsTop[0].x, ptsTop[0].y);
+    for (var t2 = 1; t2 < ptsTop.length; t2++) ctx.lineTo(ptsTop[t2].x, ptsTop[t2].y);
+    for (var b2 = ptsBot.length - 1; b2 >= 0; b2--) ctx.lineTo(ptsBot[b2].x, ptsBot[b2].y);
+    ctx.closePath();
+    ctx.fill();
+    applySnowGrainOverlay(ctx, grainAlpha || 0.72);
+  }
 
   function drawStampedPineBough(ctx, x1, y1, x2, y2, thickness, rng, snowAmt) {
     var dx = x2 - x1;
     var dy = y2 - y1;
     var len = Math.hypot(dx, dy);
     if (len < 6) return;
-    var ang = Math.atan2(dy, dx);
     var sag = len * 0.14;
     var mx = (x1 + x2) * 0.5;
     var my = (y1 + y2) * 0.5 + sag;
     var stamps = getSpruceStamps();
-    var steps = Math.max(4, Math.floor(len / Math.max(5.5, thickness * 0.82)));
+    var steps = Math.max(4, Math.floor(len / Math.max(5.5, thickness * 0.78)));
 
     for (var pass = 0; pass < 2; pass++) {
       for (var i = 0; i <= steps; i++) {
@@ -608,25 +639,24 @@
         var tx = 2 * omu * (mx - x1) + 2 * u * (x2 - mx);
         var ty = 2 * omu * (my - y1) + 2 * u * (y2 - my);
         var tang = Math.atan2(ty, tx);
-        var sc = (thickness / 11.5) * (1 - u * 0.34) * (0.82 + rng() * 0.32);
+        var sc = (thickness / 14.5) * (1 - u * 0.34) * (0.82 + rng() * 0.32);
 
-        var stIdx = pass === 0 ? (rng() < 0.65 ? 0 : 1) : (u > 0.68 && snowAmt > 0.35 ? 3 : 2);
-        var st = stamps[stIdx] || stamps[1];
+        var toneBand = pass === 0 ? (rng() < 0.65 ? 0 : 1) : (u > 0.68 && snowAmt > 0.35 ? 3 : 2);
+        var st = stamps[toneBand * 2 + (rng() > 0.5 ? 1 : 0)] || stamps[2];
         if (!st) continue;
 
         ctx.save();
-        ctx.translate(px, py + (pass === 0 ? 1.5 : -0.6));
-        ctx.rotate(tang + (rng() - 0.5) * 0.32);
+        ctx.translate(px, py + (pass === 0 ? 1.5 : -0.7));
+        ctx.rotate(tang + (rng() - 0.5) * 0.36);
         ctx.scale(sc, sc * (rng() > 0.5 ? 1 : -1));
-        ctx.drawImage(st, -14, -22, 56, 44);
+        ctx.drawImage(st, -16, -26, 72, 52);
         ctx.restore();
       }
     }
 
-    // Gravity-draped sculpted snow shelf resting strictly on upper slope of branch
     if (snowAmt > 0.2) {
-      var snowStart = 0.2 + rng() * 0.12;
-      var snowEnd = 0.96;
+      var snowStart = 0.22 + rng() * 0.12;
+      var snowEnd = 0.94;
       var topPts = [];
       var botPts = [];
       var sSegs = 8;
@@ -636,37 +666,13 @@
         var oms = 1 - su;
         var sx = oms * oms * x1 + 2 * oms * su * mx + su * su * x2;
         var sy = oms * oms * y1 + 2 * oms * su * my + su * su * y2;
-        var arch = Math.pow(Math.sin((s / sSegs) * Math.PI), 0.72);
-        var thick = (2.5 + thickness * 0.42 * snowAmt) * arch * (0.72 + rng() * 0.48);
-        var ragged = (rng() - 0.32) * thick * 0.5;
-        topPts.push({ x: sx, y: sy - thick * 0.95 });
-        botPts.push({ x: sx, y: sy + thick * 0.36 + ragged });
+        var arch = Math.pow(Math.sin((s / sSegs) * Math.PI), 0.7);
+        var thick = (2.1 + thickness * 0.36 * snowAmt) * arch * (0.72 + rng() * 0.48);
+        var ragged = (rng() - 0.3) * thick * 0.52;
+        topPts.push({ x: sx, y: sy - thick * 0.92 });
+        botPts.push({ x: sx, y: sy + thick * 0.34 + ragged });
       }
-
-      // Cool shadow beneath snow on pine needles
-      ctx.fillStyle = "rgba(4, 20, 42, 0.34)";
-      ctx.beginPath();
-      ctx.moveTo(topPts[0].x, topPts[0].y + 2.4);
-      for (var t1 = 1; t1 < topPts.length; t1++) ctx.lineTo(topPts[t1].x, topPts[t1].y + 2.4);
-      for (var b1 = botPts.length - 1; b1 >= 0; b1--) ctx.lineTo(botPts[b1].x, botPts[b1].y + 2.8);
-      ctx.closePath();
-      ctx.fill();
-
-      var minY = topPts[Math.floor(sSegs / 2)].y - 2;
-      var maxY = botPts[Math.floor(sSegs / 2)].y + 3;
-      var sGrad = ctx.createLinearGradient(0, minY, 0, maxY);
-      sGrad.addColorStop(0, "rgba(255, 255, 255, 0.99)");
-      sGrad.addColorStop(0.54, "rgba(232, 245, 255, 0.94)");
-      sGrad.addColorStop(1, "rgba(147, 197, 253, 0.72)");
-      ctx.fillStyle = sGrad;
-
-      ctx.beginPath();
-      ctx.moveTo(topPts[0].x, topPts[0].y);
-      for (var t2 = 1; t2 < topPts.length; t2++) ctx.lineTo(topPts[t2].x, topPts[t2].y);
-      for (var b2 = botPts.length - 1; b2 >= 0; b2--) ctx.lineTo(botPts[b2].x, botPts[b2].y);
-      ctx.closePath();
-      ctx.fill();
-      applySnowGrainOverlay(ctx, 0.7);
+      drawOrganicSnowClump(ctx, topPts, botPts, 0.72);
     }
   }
 
@@ -674,31 +680,28 @@
     var pal = BULB_PAL[tone] || BULB_PAL.gold;
     ctx.save();
 
-    // Soft cast shadow behind ornament onto pine needles
-    ctx.fillStyle = "rgba(2, 10, 22, 0.5)";
+    ctx.fillStyle = "rgba(2, 10, 22, 0.52)";
     ctx.beginPath();
     ctx.arc(x + r * 0.16, y + r * 0.28, r * 1.02, 0, Math.PI * 2);
     ctx.fill();
 
-    // Deep glossy sphere gradient with rim backlight
     var g = ctx.createRadialGradient(x - r * 0.34, y - r * 0.34, r * 0.08, x, y, r);
     g.addColorStop(0, pal.core);
-    g.addColorStop(0.32, pal.mid);
-    g.addColorStop(0.78, pal.deep);
-    g.addColorStop(0.95, pal.dark);
+    g.addColorStop(0.3, pal.mid);
+    g.addColorStop(0.76, pal.deep);
+    g.addColorStop(0.94, pal.dark);
     g.addColorStop(1, "rgba(" + pal.rgb + ", 0.45)");
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
 
-    // Optional delicate gold equatorial decorative band
-    if (withBand && r >= 4.2) {
+    if (withBand && r >= 4.0) {
       ctx.save();
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.clip();
-      ctx.strokeStyle = "rgba(254, 240, 138, 0.62)";
+      ctx.strokeStyle = "rgba(254, 240, 138, 0.65)";
       ctx.lineWidth = Math.max(0.8, r * 0.16);
       ctx.beginPath();
       ctx.ellipse(x, y + r * 0.08, r * 1.06, r * 0.34, 0.12, 0, Math.PI);
@@ -706,19 +709,16 @@
       ctx.restore();
     }
 
-    // Curved window-pane specular highlight
-    ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
     ctx.beginPath();
     ctx.ellipse(x - r * 0.32, y - r * 0.34, r * 0.28, r * 0.14, -0.68, 0, Math.PI * 2);
     ctx.fill();
 
-    // Tiny secondary lower-right bounce dot
-    ctx.fillStyle = "rgba(255, 255, 255, 0.32)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.35)";
     ctx.beginPath();
     ctx.arc(x + r * 0.34, y + r * 0.34, r * 0.14, 0, Math.PI * 2);
     ctx.fill();
 
-    // Brass crown cap & hanging eyelet
     ctx.fillStyle = "#facc15";
     ctx.fillRect(x - r * 0.3, y - r - 1.6, r * 0.6, 2.2);
     ctx.strokeStyle = "#fef08a";
@@ -726,11 +726,276 @@
     ctx.beginPath();
     ctx.arc(x, y - r - 2.3, r * 0.18, 0, Math.PI * 2);
     ctx.stroke();
-
     ctx.restore();
   }
 
-  function createTreeModel(width, height, decorated, seed) {
+  function drawHollyLeaf(c, x, y, ang, sc) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(ang);
+    c.scale(sc, sc);
+    var lg = c.createLinearGradient(0, -6, 16, 6);
+    lg.addColorStop(0, "#053e2f");
+    lg.addColorStop(0.5, "#15803d");
+    lg.addColorStop(1, "#042612");
+    c.fillStyle = lg;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.quadraticCurveTo(4, -5.8, 6.2, -3.5);
+    c.quadraticCurveTo(10.5, -7.2, 13.5, -3.2);
+    c.lineTo(18, 0);
+    c.lineTo(13.5, 3.2);
+    c.quadraticCurveTo(10.5, 7.2, 6.2, 3.5);
+    c.quadraticCurveTo(4, 5.8, 0, 0);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = "rgba(187, 247, 208, 0.5)";
+    c.lineWidth = 0.72;
+    c.beginPath();
+    c.moveTo(1.5, 0);
+    c.lineTo(16, 0);
+    c.stroke();
+    c.restore();
+  }
+
+  function drawLayeredPinecone(c, x, y, rot, sc) {
+    c.save();
+    c.translate(x, y);
+    c.rotate(rot);
+    c.scale(sc, sc);
+    var cg = c.createRadialGradient(-1.4, -2.4, 1, 0, 1, 10);
+    cg.addColorStop(0, "#b45309");
+    cg.addColorStop(0.48, "#6b3114");
+    cg.addColorStop(1, "#240e05");
+    c.fillStyle = cg;
+    c.beginPath();
+    c.ellipse(0, 0, 6.0, 8.8, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // Imbricated overlapping woody scales
+    for (var row = -5.8; row <= 5.8; row += 2.2) {
+      var rw = 4.8 - Math.abs(row) * 0.34;
+      c.strokeStyle = "rgba(251, 191, 36, 0.4)";
+      c.lineWidth = 0.85;
+      c.beginPath();
+      c.arc(0, row, rw, 0.2, Math.PI - 0.2);
+      c.stroke();
+    }
+    // Soft snow dusting on upper scales
+    c.fillStyle = "rgba(244, 250, 255, 0.86)";
+    c.beginPath();
+    c.ellipse(-1.4, -4.5, 3.0, 1.45, -0.22, 0, Math.PI * 2);
+    c.ellipse(1.2, -2.0, 1.8, 0.9, 0.15, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  function drawIsometricGift(c, x, baseY, bw, bh, depth, sideDir, style, tilt) {
+    c.save();
+    c.translate(x, baseY);
+    c.rotate(tilt);
+
+    var sX = sideDir * depth;
+    var sY = -depth * 0.44;
+
+    // Ground ambient shadow on snow
+    c.fillStyle = "rgba(2, 10, 28, 0.5)";
+    c.beginPath();
+    c.ellipse(sX * 0.36, 2.8, bw * 0.65 + depth * 0.44, 5.4, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // 2.5D shaded side face
+    var fxEdge = sideDir > 0 ? bw * 0.5 : -bw * 0.5;
+    c.fillStyle = style.side;
+    c.beginPath();
+    c.moveTo(fxEdge, 0);
+    c.lineTo(fxEdge + sX, sY);
+    c.lineTo(fxEdge + sX, -bh + sY);
+    c.lineTo(fxEdge, -bh);
+    c.closePath();
+    c.fill();
+
+    // Subtle specular sheen edge between front & side wall
+    var bG = c.createLinearGradient(-bw * 0.5, -bh, bw * 0.5, 0);
+    bG.addColorStop(0, style.frontHi);
+    bG.addColorStop(0.52, style.front);
+    bG.addColorStop(1, style.frontDark);
+    c.fillStyle = bG;
+    c.fillRect(-bw * 0.5, -bh, bw, bh);
+
+    // Luxury embossed paper textures (5 patterns)
+    c.save();
+    c.beginPath();
+    c.rect(-bw * 0.5, -bh, bw, bh);
+    c.clip();
+    if (style.pattern === "stripes") {
+      c.strokeStyle = "rgba(255, 255, 255, 0.18)";
+      c.lineWidth = Math.max(2, bw * 0.085);
+      for (var st = -bw; st < bw; st += bw * 0.25) {
+        c.beginPath();
+        c.moveTo(st, -bh - 4);
+        c.lineTo(st + bh * 0.72, 4);
+        c.stroke();
+      }
+    } else if (style.pattern === "stars") {
+      for (var sy = -bh * 0.8; sy < -4; sy += bh * 0.33) {
+        for (var sx = -bw * 0.34; sx <= bw * 0.34; sx += bw * 0.34) {
+          drawStarGlint(c, sx, sy, Math.max(2.4, bw * 0.08), "rgba(254, 240, 138, 0.52)", 4);
+        }
+      }
+    } else if (style.pattern === "diamond") {
+      c.strokeStyle = "rgba(254, 240, 138, 0.22)";
+      c.lineWidth = 0.95;
+      var sp = Math.max(7, bw * 0.24);
+      for (var dx = -bw; dx < bw; dx += sp) {
+        c.beginPath();
+        c.moveTo(dx, -bh); c.lineTo(dx + bh * 0.7, 0);
+        c.moveTo(dx + bh * 0.7, -bh); c.lineTo(dx, 0);
+        c.stroke();
+      }
+    } else if (style.pattern === "tartan") {
+      c.fillStyle = "rgba(190, 18, 60, 0.16)";
+      c.fillRect(-bw * 0.35, -bh, bw * 0.14, bh);
+      c.fillRect(bw * 0.22, -bh, bw * 0.14, bh);
+      c.fillRect(-bw * 0.5, -bh * 0.78, bw, bh * 0.12);
+      c.fillRect(-bw * 0.5, -bh * 0.26, bw, bh * 0.12);
+      c.strokeStyle = "rgba(234, 179, 8, 0.34)";
+      c.lineWidth = 0.8;
+      c.beginPath();
+      c.moveTo(-bw * 0.28, -bh); c.lineTo(-bw * 0.28, 0);
+      c.moveTo(bw * 0.29, -bh); c.lineTo(bw * 0.29, 0);
+      c.stroke();
+    } else {
+      c.fillStyle = "rgba(255, 255, 255, 0.16)";
+      c.fillRect(-bw * 0.42, -bh, bw * 0.24, bh);
+    }
+    c.restore();
+
+    // Vertical & horizontal metallic satin ribbon on front + side
+    var rw = Math.max(4.6, bw * 0.18);
+    var rG = c.createLinearGradient(-rw * 0.5, 0, rw * 0.5, 0);
+    rG.addColorStop(0, style.rib);
+    rG.addColorStop(0.42, style.ribHi);
+    rG.addColorStop(1, style.rib);
+    c.fillStyle = rG;
+    c.fillRect(-rw * 0.5, -bh, rw, bh);
+    c.fillRect(-bw * 0.5, -bh * 0.5 - rw * 0.4, bw, rw * 0.8);
+
+    c.fillStyle = style.ribDark;
+    c.beginPath();
+    c.moveTo(fxEdge, -bh * 0.5 - rw * 0.4);
+    c.lineTo(fxEdge + sX, -bh * 0.5 - rw * 0.4 + sY);
+    c.lineTo(fxEdge + sX, -bh * 0.5 + rw * 0.4 + sY);
+    c.lineTo(fxEdge, -bh * 0.5 + rw * 0.4);
+    c.closePath();
+    c.fill();
+
+    // Overhanging 2.5D lid + realistic drop shadow onto body
+    var lidH = Math.max(6.8, bh * 0.24);
+    var lidW = bw + 4.8;
+    var lidEdge = sideDir > 0 ? lidW * 0.5 : -lidW * 0.5;
+
+    c.fillStyle = "rgba(2, 8, 22, 0.4)";
+    c.fillRect(-bw * 0.5, -bh + lidH - 1, bw, 3.6);
+
+    // Sunlit top parallelogram face of lid
+    c.fillStyle = style.top;
+    c.beginPath();
+    c.moveTo(-lidW * 0.5, -bh - 1);
+    c.lineTo(lidW * 0.5, -bh - 1);
+    c.lineTo(lidW * 0.5 + sX, -bh - 1 + sY);
+    c.lineTo(-lidW * 0.5 + sX, -bh - 1 + sY);
+    c.closePath();
+    c.fill();
+
+    // Shaded side face of lid
+    c.fillStyle = style.side;
+    c.beginPath();
+    c.moveTo(lidEdge, -bh - 1);
+    c.lineTo(lidEdge + sX, -bh - 1 + sY);
+    c.lineTo(lidEdge + sX, -bh - 1 + lidH + sY);
+    c.lineTo(lidEdge, -bh - 1 + lidH);
+    c.closePath();
+    c.fill();
+
+    // Front face of lid + sunlit upper rim highlight
+    c.fillStyle = bG;
+    c.fillRect(-lidW * 0.5, -bh - 1, lidW, lidH);
+    c.fillStyle = "rgba(255, 255, 255, 0.34)";
+    c.fillRect(-lidW * 0.5, -bh - 1, lidW, 1.8);
+
+    // Ribbon crossing top & front of lid
+    c.fillStyle = style.ribHi;
+    c.beginPath();
+    c.moveTo(-rw * 0.5, -bh - 1);
+    c.lineTo(rw * 0.5, -bh - 1);
+    c.lineTo(rw * 0.5 + sX, -bh - 1 + sY);
+    c.lineTo(-rw * 0.5 + sX, -bh - 1 + sY);
+    c.closePath();
+    c.fill();
+    c.fillStyle = rG;
+    c.fillRect(-rw * 0.5, -bh - 1, rw, lidH);
+
+    // Golden wax-sealed holiday tag dangling on larger boxes
+    if (bw >= 30) {
+      c.save();
+      c.translate(rw * 0.48, -bh + lidH * 0.65);
+      c.rotate(0.24 * sideDir);
+      c.fillStyle = "#fffbeb";
+      c.strokeStyle = "#d97706";
+      c.lineWidth = 0.75;
+      c.beginPath();
+      if (c.roundRect) c.roundRect(0, 0, 8.2, 5.6, 1.3);
+      else c.rect(0, 0, 8.2, 5.6);
+      c.fill();
+      c.stroke();
+      c.fillStyle = "#be123c";
+      c.beginPath();
+      c.arc(2.0, 2.8, 1.1, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+
+    // Volumetric 4-loop sculpted satin bow + curling ribbon tails
+    var bowX = sX * 0.42;
+    var bowY = -bh - 1 + sY * 0.42;
+    var bowR = Math.max(6.2, bw * 0.24);
+
+    c.strokeStyle = style.rib;
+    c.lineWidth = 1.6;
+    c.lineCap = "round";
+    c.beginPath();
+    c.moveTo(bowX - 2, bowY); c.quadraticCurveTo(bowX - bowR, bowY + 2, bowX - bowR * 1.25, bowY + 8);
+    c.moveTo(bowX + 2, bowY); c.quadraticCurveTo(bowX + bowR, bowY + 2, bowX + bowR * 1.25, bowY + 8);
+    c.stroke();
+
+    c.strokeStyle = style.ribHi;
+    c.fillStyle = style.rib;
+    c.lineWidth = 1.25;
+    c.beginPath();
+    c.ellipse(bowX - bowR * 0.75, bowY - bowR * 0.44, bowR * 0.86, bowR * 0.46, -0.44, 0, Math.PI * 2);
+    c.ellipse(bowX + bowR * 0.75, bowY - bowR * 0.44, bowR * 0.86, bowR * 0.46, 0.44, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = style.ribHi;
+    c.beginPath();
+    c.ellipse(bowX - bowR * 0.42, bowY - bowR * 0.66, bowR * 0.48, bowR * 0.28, -0.24, 0, Math.PI * 2);
+    c.ellipse(bowX + bowR * 0.42, bowY - bowR * 0.66, bowR * 0.48, bowR * 0.28, 0.24, 0, Math.PI * 2);
+    c.fill();
+
+    c.beginPath();
+    c.arc(bowX, bowY - 2, Math.max(2.8, rw * 0.45), 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  /* ========================================================================
+     3. Unclipped Photorealistic 3D Siberian Spruce Tree Model
+        Generous internal padding ensures zero clipping of star, branches, or glow!
+     ======================================================================== */
+
+  function createTreeModel(width, height, decorated, seed, withMiniGifts) {
     var c = doc.createElement("canvas");
     var dpr = getTargetDpr();
     c.width = Math.max(1, Math.floor(width * dpr));
@@ -741,135 +1006,134 @@
 
     var rng = makeRng(seed);
     var cx = width * 0.5;
-    var topY = height * 0.085;
-    var foliageBaseY = height * 0.885;
-    var groundY = height * 0.985;
+    // Generous top & side safe margins inside model so star/branches NEVER touch canvas bounds
+    var topY = height * 0.13;
+    var foliageBaseY = height * 0.87;
+    var groundY = height * 0.97;
     var treeH = foliageBaseY - topY;
-    var maxHalfW = width * 0.44;
+    var maxHalfW = width * 0.37;
     var lights = [];
     var baubles = [];
 
-    // Atmospheric volumetric warm/cool halo behind tree
-    var aura = ctx.createRadialGradient(cx, topY + treeH * 0.5, 8, cx, topY + treeH * 0.52, maxHalfW * 1.3);
+    // Subtle atmospheric ambient halo strictly contained inside model
+    var aura = ctx.createRadialGradient(cx, topY + treeH * 0.5, 6, cx, topY + treeH * 0.52, width * 0.48);
     if (decorated) {
-      aura.addColorStop(0, "rgba(251, 191, 36, 0.26)");
-      aura.addColorStop(0.48, "rgba(56, 189, 248, 0.11)");
+      aura.addColorStop(0, "rgba(251, 191, 36, 0.18)");
+      aura.addColorStop(0.52, "rgba(56, 189, 248, 0.08)");
       aura.addColorStop(1, "rgba(15, 23, 42, 0)");
     } else {
-      aura.addColorStop(0, "rgba(186, 230, 253, 0.24)");
-      aura.addColorStop(0.55, "rgba(96, 165, 250, 0.09)");
+      aura.addColorStop(0, "rgba(186, 230, 253, 0.2)");
+      aura.addColorStop(0.55, "rgba(96, 165, 250, 0.07)");
       aura.addColorStop(1, "rgba(15, 23, 42, 0)");
     }
     ctx.fillStyle = aura;
     ctx.fillRect(0, 0, width, height);
 
-    // Flared textured bark trunk buried deep into snowbank
-    var trunkTopY = foliageBaseY - height * 0.08;
-    var trunkW = Math.max(11, width * 0.095);
+    // Flared textured bark trunk rooted into snowbank
+    var trunkTopY = foliageBaseY - height * 0.07;
+    var trunkW = Math.max(9, width * 0.082);
     var trGrad = ctx.createLinearGradient(cx - trunkW * 0.7, 0, cx + trunkW * 0.7, 0);
     trGrad.addColorStop(0, "#140b06");
     trGrad.addColorStop(0.32, "#3c2314");
-    trGrad.addColorStop(0.54, "#57341e");
+    trGrad.addColorStop(0.54, "#593520");
     trGrad.addColorStop(0.84, "#24140b");
     trGrad.addColorStop(1, "#0d0704");
     ctx.fillStyle = trGrad;
     ctx.beginPath();
     ctx.moveTo(cx - trunkW * 0.42, trunkTopY);
     ctx.lineTo(cx + trunkW * 0.42, trunkTopY);
-    ctx.quadraticCurveTo(cx + trunkW * 0.52, groundY - 8, cx + trunkW * 0.78, groundY + 4);
-    ctx.lineTo(cx - trunkW * 0.78, groundY + 4);
-    ctx.quadraticCurveTo(cx - trunkW * 0.52, groundY - 8, cx - trunkW * 0.42, trunkTopY);
+    ctx.quadraticCurveTo(cx + trunkW * 0.54, groundY - 6, cx + trunkW * 0.76, groundY + 2);
+    ctx.lineTo(cx - trunkW * 0.76, groundY + 2);
+    ctx.quadraticCurveTo(cx - trunkW * 0.54, groundY - 6, cx - trunkW * 0.42, trunkTopY);
     ctx.closePath();
     ctx.fill();
 
     ctx.strokeStyle = "rgba(10, 5, 2, 0.62)";
-    ctx.lineWidth = 1.05;
+    ctx.lineWidth = 1.0;
     for (var bk = -2; bk <= 2; bk++) {
       ctx.beginPath();
-      ctx.moveTo(cx + bk * (trunkW * 0.16), trunkTopY + 4);
-      ctx.quadraticCurveTo(cx + bk * (trunkW * 0.22) + (rng() - 0.5) * 3, (trunkTopY + groundY) * 0.5, cx + bk * (trunkW * 0.28), groundY);
+      ctx.moveTo(cx + bk * (trunkW * 0.16), trunkTopY + 3);
+      ctx.quadraticCurveTo(cx + bk * (trunkW * 0.2) + (rng() - 0.5) * 2.5, (trunkTopY + groundY) * 0.5, cx + bk * (trunkW * 0.25), groundY);
       ctx.stroke();
     }
 
-    // Grounded two-tone snowbank mound burying trunk root cleanly
-    var moundH = height * 0.105;
-    var mGrad = ctx.createLinearGradient(0, groundY - moundH, 0, height);
-    mGrad.addColorStop(0, "rgba(255, 255, 255, 0.98)");
-    mGrad.addColorStop(0.55, "rgba(224, 242, 254, 0.92)");
-    mGrad.addColorStop(1, "rgba(147, 197, 253, 0.76)");
+    // Softly feathered snowbank mound burying trunk cleanly (zero hard edges!)
+    var moundH = height * 0.1;
+    var mGrad = ctx.createRadialGradient(cx, groundY + 2, maxHalfW * 0.12, cx, groundY + 2, maxHalfW * 1.15);
+    mGrad.addColorStop(0, "rgba(255, 255, 255, 0.96)");
+    mGrad.addColorStop(0.58, "rgba(216, 238, 255, 0.86)");
+    mGrad.addColorStop(0.88, "rgba(147, 197, 253, 0.32)");
+    mGrad.addColorStop(1, "rgba(147, 197, 253, 0)");
     ctx.fillStyle = mGrad;
     ctx.beginPath();
-    ctx.moveTo(cx - maxHalfW * 0.96, height + 2);
-    ctx.quadraticCurveTo(cx - maxHalfW * 0.36, groundY - moundH * 1.12, cx, groundY - moundH * 0.65);
-    ctx.quadraticCurveTo(cx + maxHalfW * 0.38, groundY - moundH * 1.06, cx + maxHalfW * 0.96, height + 2);
+    ctx.ellipse(cx, groundY - moundH * 0.12, maxHalfW * 1.12, moundH * 0.92, 0, Math.PI, Math.PI * 2);
     ctx.closePath();
     ctx.fill();
-    applySnowGrainOverlay(ctx, 0.68);
+    applySnowGrainOverlay(ctx, 0.62);
 
-    ctx.fillStyle = "rgba(15, 36, 72, 0.26)";
+    ctx.fillStyle = "rgba(15, 36, 72, 0.28)";
     ctx.beginPath();
-    ctx.ellipse(cx, groundY - moundH * 0.3, maxHalfW * 0.44, moundH * 0.28, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, groundY - moundH * 0.22, maxHalfW * 0.44, moundH * 0.24, 0, 0, Math.PI * 2);
     ctx.fill();
 
+    // 10 lush botanical spruce tiers built from 8 unique needle-cluster stamps
     var tiers = 10;
     for (var t = tiers - 1; t >= 0; t--) {
       var frac = t / (tiers - 1);
-      var yBase = topY + treeH * (0.1 + frac * 0.9);
-      var tierH = treeH * (0.13 + frac * 0.056);
+      var yBase = topY + treeH * (0.09 + frac * 0.91);
+      var tierH = treeH * (0.125 + frac * 0.056);
       var halfW = maxHalfW * (0.14 + Math.pow(frac, 0.88) * 0.86);
 
       // Deep dark conifer ambient occlusion interior
-      var coreG = ctx.createRadialGradient(cx, yBase - tierH * 0.45, 2, cx, yBase, halfW * 0.98);
-      coreG.addColorStop(0, "#083024");
-      coreG.addColorStop(0.65, "#031b14");
+      var coreG = ctx.createRadialGradient(cx, yBase - tierH * 0.45, 2, cx, yBase, halfW * 0.95);
+      coreG.addColorStop(0, "#072c20");
+      coreG.addColorStop(0.65, "#031811");
       coreG.addColorStop(1, "rgba(2, 14, 10, 0)");
       ctx.fillStyle = coreG;
       ctx.beginPath();
-      ctx.moveTo(cx, yBase - tierH * 1.15);
-      ctx.quadraticCurveTo(cx + halfW * 0.58, yBase - tierH * 0.32, cx + halfW * 0.92, yBase + 4);
-      ctx.quadraticCurveTo(cx, yBase + 14, cx - halfW * 0.92, yBase + 4);
-      ctx.quadraticCurveTo(cx - halfW * 0.58, yBase - tierH * 0.32, cx, yBase - tierH * 1.15);
+      ctx.moveTo(cx, yBase - tierH * 1.12);
+      ctx.quadraticCurveTo(cx + halfW * 0.56, yBase - tierH * 0.32, cx + halfW * 0.88, yBase + 3);
+      ctx.quadraticCurveTo(cx, yBase + 12, cx - halfW * 0.88, yBase + 3);
+      ctx.quadraticCurveTo(cx - halfW * 0.56, yBase - tierH * 0.32, cx, yBase - tierH * 1.12);
       ctx.fill();
 
-      // Natural fan of stamped drooping spruce boughs
       var boughs = 3 + Math.floor(frac * 6);
       for (var br = 0; br < boughs; br++) {
         var u = boughs === 1 ? 0.5 : br / (boughs - 1);
         var sgn = (u - 0.5) * 2;
         var ox = cx + sgn * halfW * 0.14;
         var oy = yBase - tierH * (0.68 - Math.abs(sgn) * 0.22);
-        var ex = cx + sgn * halfW * (0.88 + rng() * 0.15);
-        var ey = yBase + (1 - Math.abs(sgn) * 0.45) * 8 + (rng() - 0.5) * 5;
-        drawStampedPineBough(ctx, ox, oy, ex, ey, 6.8 + frac * 6.4, rng, 0.6 + rng() * 0.38);
+        var ex = cx + sgn * halfW * (0.88 + rng() * 0.12);
+        var ey = yBase + (1 - Math.abs(sgn) * 0.45) * 7 + (rng() - 0.5) * 4;
+        drawStampedPineBough(ctx, ox, oy, ex, ey, 6.2 + frac * 5.8, rng, 0.55 + rng() * 0.36);
       }
 
-      // Golden beaded pearl garland + warm fairy lights + glass baubles (New Year)
       if (decorated && t >= 1 && t <= tiers - 1) {
-        var gx1 = cx - halfW * 0.78;
+        var gx1 = cx - halfW * 0.76;
         var gy1 = yBase - tierH * 0.32;
-        var gx2 = cx + halfW * 0.8;
+        var gx2 = cx + halfW * 0.78;
         var gy2 = yBase - tierH * 0.08;
         var gcx = (gx1 + gx2) * 0.5;
-        var gcy = Math.max(gy1, gy2) + 11 + frac * 9;
+        var gcy = Math.max(gy1, gy2) + 9 + frac * 8;
 
-        // Individual golden pearl beads draped across tier
-        var beads = 12 + Math.floor(frac * 14);
+        // Golden metallic pearl beads draped naturally across tier
+        var beads = 11 + Math.floor(frac * 14);
         for (var bd = 0; bd <= beads; bd++) {
           var bdu = bd / beads;
           var omb = 1 - bdu;
           var bdx = omb * omb * gx1 + 2 * omb * bdu * gcx + bdu * bdu * gx2;
           var bdy = omb * omb * gy1 + 2 * omb * bdu * gcy + bdu * bdu * gy2;
-          ctx.fillStyle = "#b45309";
+          ctx.fillStyle = "#92400e";
           ctx.beginPath();
-          ctx.arc(bdx, bdy + 0.8, 1.75, 0, Math.PI * 2);
+          ctx.arc(bdx, bdy + 0.7, 1.55, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = "#fef08a";
           ctx.beginPath();
-          ctx.arc(bdx - 0.3, bdy - 0.2, 1.35, 0, Math.PI * 2);
+          ctx.arc(bdx - 0.25, bdy - 0.2, 1.2, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        var bulbsOnSwag = 4 + Math.floor(frac * 4);
+        var bulbsOnSwag = 4 + Math.floor(frac * 3);
         for (var b = 0; b < bulbsOnSwag; b++) {
           var bt = (b + 0.5) / bulbsOnSwag;
           var omt = 1 - bt;
@@ -878,19 +1142,19 @@
             y: omt * omt * gy1 + 2 * omt * bt * gcy + bt * bt * gy2,
             tone: GARLAND_TONES[(t * 3 + b) % GARLAND_TONES.length],
             phase: rng() * 6.28,
-            speed: 1.5 + rng() * 1.9,
-            r: 2.3 + rng() * 1.3
+            speed: 1.45 + rng() * 1.8,
+            r: 2.0 + rng() * 1.1
           });
         }
 
         if (t >= 2) {
           var baubleCount = 1 + Math.floor(frac * 3);
           for (var bb = 0; bb < baubleCount; bb++) {
-            var bbu = (bb + 0.5 + (rng() - 0.5) * 0.32) / baubleCount;
+            var bbu = (bb + 0.5 + (rng() - 0.5) * 0.3) / baubleCount;
             baubles.push({
-              x: cx - halfW * 0.64 + bbu * halfW * 1.28,
+              x: cx - halfW * 0.62 + bbu * halfW * 1.24,
               y: yBase - tierH * (0.12 + rng() * 0.34),
-              r: 4.1 + frac * 2.3 + rng() * 1.2,
+              r: 3.8 + frac * 2.1 + rng() * 1.1,
               tone: (t + bb) % 3 === 0 ? "ruby" : (t + bb) % 3 === 1 ? "gold" : "ice",
               band: (t + bb) % 2 === 0
             });
@@ -899,20 +1163,35 @@
       }
     }
 
-    drawStampedPineBough(ctx, cx, topY + treeH * 0.14, cx, topY + 2, 5.8, rng, 0.52);
+    drawStampedPineBough(ctx, cx, topY + treeH * 0.14, cx, topY + 2, 5.2, rng, 0.48);
 
     for (var bi = 0; bi < baubles.length; bi++) {
       var bo = baubles[bi];
       drawGlassBauble(ctx, bo.x, bo.y, bo.r, bo.tone, bo.band);
     }
 
-    // 3D faceted Bethlehem crystal-gold star topper
-    var starPos = { x: cx, y: topY - 1 };
+    // Optional miniature 2.5D wrapped gift boxes nestled right under tree roots!
+    if (decorated && withMiniGifts && width >= 145) {
+      var gsc = Math.min(1, width / 230);
+      var rubyMini = {
+        frontHi: "#e11d48", front: "#be123c", frontDark: "#881337",
+        side: "#680c27", top: "#f43f5e", rib: "#eab308", ribHi: "#fef08a", ribDark: "#a16207", pattern: "stars"
+      };
+      var goldMini = {
+        frontHi: "#fbbf24", front: "#d97706", frontDark: "#92400e",
+        side: "#78350f", top: "#fde047", rib: "#be123c", ribHi: "#fda4af", ribDark: "#881337", pattern: "stripes"
+      };
+      drawIsometricGift(ctx, cx - maxHalfW * 0.42, groundY - 1, 24 * gsc, 20 * gsc, 6.5 * gsc, 1, rubyMini, -0.04);
+      drawIsometricGift(ctx, cx + maxHalfW * 0.42, groundY, 20 * gsc, 17 * gsc, 5.5 * gsc, -1, goldMini, 0.04);
+    }
+
+    // Proportional 3D faceted crystal-gold Bethlehem star topper (100% unclipped!)
+    var starPos = { x: cx, y: topY - 2 };
     if (decorated) {
-      var sr = Math.max(10, Math.min(20, width * 0.072));
+      var sr = Math.max(9, Math.min(17, width * 0.068));
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      stampGlowSprite(ctx, "gold", cx, starPos.y, sr * 2.4, 0.86);
+      stampGlowSprite(ctx, "gold", cx, starPos.y, sr * 2.1, 0.72);
       ctx.restore();
 
       ctx.save();
@@ -949,72 +1228,75 @@
     ctx.globalAlpha = alphaMul;
     ctx.drawImage(tree.canvas, offsetX, offsetY, tree.w, tree.h);
 
+    // Crisp controlled jewel-light glow (preserves rich spruce detail, zero white wash!)
     ctx.globalCompositeOperation = "lighter";
     for (var i = 0; i < tree.lights.length; i++) {
       var l = tree.lights[i];
-      var pulse = 0.4 + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(t * l.speed + l.phase), 2);
+      var pulse = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * l.speed + l.phase), 2);
       var lx = offsetX + l.x;
       var ly = offsetY + l.y;
-      var haloR = l.r * (3.6 + pulse * 3.8);
-      stampGlowSprite(ctx, l.tone, lx, ly, haloR, alphaMul * (0.62 + pulse * 0.38));
-      if (pulse > 0.82) {
-        stampFlareSprite(ctx, l.tone, lx, ly, l.r * 10.5, alphaMul * (pulse - 0.82) * 3.6);
+      var haloR = l.r * (2.6 + pulse * 2.5);
+      stampGlowSprite(ctx, l.tone, lx, ly, haloR, alphaMul * (0.45 + pulse * 0.38));
+      if (pulse > 0.85) {
+        stampFlareSprite(ctx, l.tone, lx, ly, l.r * 8.5, alphaMul * (pulse - 0.85) * 3.2);
       }
     }
 
     if (tree.star) {
-      var sp = 0.6 + 0.4 * Math.sin(t * 2.6);
+      var sp = 0.55 + 0.45 * Math.sin(t * 2.5);
       var sx = offsetX + tree.star.x;
       var sy = offsetY + tree.star.y;
-      stampFlareSprite(ctx, "gold", sx, sy, Math.min(48, tree.w * 0.19) * (0.85 + sp * 0.35), alphaMul * (0.48 + sp * 0.42));
+      stampFlareSprite(ctx, "gold", sx, sy, Math.min(42, tree.w * 0.17) * (0.85 + sp * 0.32), alphaMul * (0.4 + sp * 0.38));
       ctx.globalAlpha = alphaMul;
       drawStarGlint(
         ctx, sx, sy,
-        Math.min(22, tree.w * 0.072) * (0.85 + sp * 0.3),
-        "rgba(255, 251, 235, " + (0.58 + sp * 0.38).toFixed(3) + ")", 8
+        Math.min(18, tree.w * 0.065) * (0.85 + sp * 0.28),
+        "rgba(255, 251, 235, " + (0.55 + sp * 0.38).toFixed(3) + ")", 8
       );
     }
     ctx.restore();
   }
 
   /* ========================================================================
-     3. Refractive Ringed Icicles, Wind-Sculpted SSS Snowdrifts with Twinkling
-        Crystals, Feathered Botanical Window Frost (Behind Text) & Botanicals
+     4. Refractive Glass Icicles, 2-Layer Sculpted SSS Snowdrifts (Wrapped
+        Over Rounded Shoulders!), Jewel Rim Garlands & Botanical Window Frost
      ======================================================================== */
 
   function drawRingedIcicle(ctx, ix, topY, len, halfBase, rng, sparklesOut) {
-    var tipShift = (rng() - 0.5) * 1.5;
-    var segs = len > 15 ? 5 : 3;
+    var tipShift = (rng() - 0.5) * 1.4;
+    var segs = len > 16 ? 5 : 3;
     var leftPts = [];
     var rightPts = [];
 
+    // Flared frozen water root merging naturally into snow overhang
     for (var s = 0; s <= segs; s++) {
       var u = s / segs;
       var y = topY + len * u;
-      var taper = Math.pow(1 - u, 0.86);
+      var rootFlare = s === 0 ? 1.32 : 1;
+      var taper = Math.pow(1 - u, 0.85);
       var ring = s > 0 && s < segs ? (s % 2 === 0 ? 1.2 : 0.84) : 1;
-      var hw = halfBase * taper * ring;
+      var hw = halfBase * taper * ring * rootFlare;
       var cx = ix + tipShift * u * u;
       leftPts.push({ x: cx - hw, y: y });
       rightPts.push({ x: cx + hw, y: y });
     }
 
     // 1. Cast shadow right side
-    ctx.fillStyle = "rgba(6, 22, 52, 0.42)";
+    ctx.fillStyle = "rgba(4, 18, 44, 0.44)";
     ctx.beginPath();
-    ctx.moveTo(ix - halfBase * 0.3, topY);
-    for (var r1 = 0; r1 <= segs; r1++) ctx.lineTo(rightPts[r1].x + 1.0, rightPts[r1].y + 0.9);
-    ctx.lineTo(ix + tipShift + 0.7, topY + len + 1.2);
+    ctx.moveTo(ix - halfBase * 0.25, topY);
+    for (var r1 = 0; r1 <= segs; r1++) ctx.lineTo(rightPts[r1].x + 1.1, rightPts[r1].y + 1.0);
+    ctx.lineTo(ix + tipShift + 0.8, topY + len + 1.2);
     ctx.closePath();
     ctx.fill();
 
     // 2. Translucent refractive glass-ice body
     var ig = ctx.createLinearGradient(ix - halfBase, topY, ix + halfBase, topY + len);
-    ig.addColorStop(0, "rgba(255, 255, 255, 0.98)");
-    ig.addColorStop(0.24, "rgba(224, 242, 254, 0.88)");
-    ig.addColorStop(0.62, "rgba(125, 211, 252, 0.64)");
-    ig.addColorStop(0.88, "rgba(186, 230, 253, 0.82)");
-    ig.addColorStop(1, "rgba(255, 255, 255, 0.96)");
+    ig.addColorStop(0, "rgba(255, 255, 255, 0.99)");
+    ig.addColorStop(0.22, "rgba(224, 242, 254, 0.9)");
+    ig.addColorStop(0.6, "rgba(116, 206, 252, 0.66)");
+    ig.addColorStop(0.88, "rgba(186, 230, 253, 0.85)");
+    ig.addColorStop(1, "rgba(255, 255, 255, 0.97)");
     ctx.fillStyle = ig;
     ctx.beginPath();
     ctx.moveTo(leftPts[0].x, leftPts[0].y);
@@ -1023,158 +1305,192 @@
     ctx.closePath();
     ctx.fill();
 
-    // 3. Total internal reflection (TIR) dark inner rim + bright caustic facet
-    ctx.strokeStyle = "rgba(14, 65, 118, 0.34)";
-    ctx.lineWidth = 0.75;
+    // 3. Total internal reflection dark blue-navy inner bevel + bright caustic facet
+    ctx.strokeStyle = "rgba(12, 56, 108, 0.38)";
+    ctx.lineWidth = 0.8;
     ctx.beginPath();
-    ctx.moveTo(rightPts[0].x - 0.5, rightPts[0].y);
-    for (var r3 = 1; r3 <= segs; r3++) ctx.lineTo(rightPts[r3].x - 0.4, rightPts[r3].y);
+    ctx.moveTo(rightPts[0].x - 0.6, rightPts[0].y);
+    for (var r3 = 1; r3 <= segs; r3++) ctx.lineTo(rightPts[r3].x - 0.45, rightPts[r3].y);
     ctx.stroke();
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.54)";
+    ctx.fillStyle = "rgba(255, 255, 255, 0.56)";
     ctx.beginPath();
-    ctx.moveTo(ix - halfBase * 0.62, topY);
+    ctx.moveTo(ix - halfBase * 0.64, topY);
     ctx.lineTo(ix - halfBase * 0.04, topY);
     ctx.lineTo(ix + tipShift - 0.2, topY + len * 0.92);
     ctx.closePath();
     ctx.fill();
 
-    // Trapped elongated air bubbles inside ice
     if (len > 12) {
-      ctx.fillStyle = "rgba(255, 255, 255, 0.82)";
+      ctx.fillStyle = "rgba(255, 255, 255, 0.86)";
       ctx.beginPath();
-      ctx.ellipse(ix + tipShift * 0.24, topY + len * 0.32, 0.65, 1.45, 0, 0, Math.PI * 2);
-      ctx.ellipse(ix + tipShift * 0.5, topY + len * 0.56, 0.5, 1.05, 0, 0, Math.PI * 2);
+      ctx.ellipse(ix + tipShift * 0.24, topY + len * 0.32, 0.7, 1.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(ix + tipShift * 0.5, topY + len * 0.56, 0.55, 1.05, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // 4. Razor left specular gleam + glistening water-drop lens at tip
+    // 4. Razor left specular gleam + glistening melt-drop bead at tip
     ctx.strokeStyle = "rgba(255, 255, 255, 0.98)";
-    ctx.lineWidth = 0.95;
+    ctx.lineWidth = 1.0;
     ctx.beginPath();
-    ctx.moveTo(ix - halfBase * 0.44, topY + 1.4);
+    ctx.moveTo(ix - halfBase * 0.48, topY + 1.4);
     ctx.lineTo(ix + tipShift - 0.2, topY + len * 0.9);
     ctx.stroke();
 
-    ctx.fillStyle = "rgba(240, 249, 255, 0.96)";
+    ctx.fillStyle = "rgba(244, 250, 255, 0.98)";
     ctx.beginPath();
-    ctx.arc(ix + tipShift, topY + len - 0.4, Math.min(1.65, halfBase * 0.38), 0, Math.PI * 2);
+    ctx.arc(ix + tipShift, topY + len - 0.4, Math.min(1.85, halfBase * 0.4), 0, Math.PI * 2);
     ctx.fill();
 
-    if (sparklesOut) sparklesOut.push({ x: ix + tipShift, y: topY + len - 0.5, r: 3.8 });
+    if (sparklesOut) sparklesOut.push({ x: ix + tipShift, y: topY + len - 0.4, r: 4.0 });
   }
 
   function drawTopEdgeSnowAndGarland(ctx, w, h, seed, compact, withGarland, sparklesOut, snowTwinklesOut) {
     var rng = makeRng(seed);
     var isSmall = w < 480;
-    var borderY = compact ? 15 : 19;
+    var borderY = compact ? 19 : 23;
+    var padX = compact ? 10 : 14;
+    var usableW = Math.max(20, w - padX * 2);
     var step = 7;
-    var topPts = [];
+
+    var backTop = [];
+    var frontTop = [];
     var botPts = [];
 
-    for (var x = 0; x <= w + step; x += step) {
-      var u = Math.min(1, x / Math.max(1, w));
-      var edgePinch = Math.pow(Math.sin(u * Math.PI), 0.24);
-      var ridgeH = (compact ? 7.8 : 11.8) * edgePinch * (isSmall ? 0.8 : 1);
-      var drift =
-        Math.sin(x * 0.02 + seed) * (compact ? 2.4 : 3.8) +
-        Math.sin(x * 0.058 + seed * 1.7) * (compact ? 1.4 : 2.2) +
-        Math.cos(x * 0.13) * 0.9;
-      var lipDrop = (compact ? 3.8 : 5.6) * edgePinch + Math.sin(x * 0.048 + seed) * 1.6;
-      topPts.push({ x: Math.min(w, x), y: Math.max(1.4, borderY - ridgeH - drift * 0.62) });
-      botPts.push({ x: Math.min(w, x), y: borderY + Math.max(1.5, lipDrop) });
+    for (var x = padX; x <= w - padX + step; x += step) {
+      var cx = Math.min(w - padX, x);
+      var u = (cx - padX) / usableW;
+      // Smoothly taper snow over rounded card shoulders so edges NEVER look cut off
+      var shoulder = Math.pow(Math.sin(u * Math.PI), 0.3);
+      var cornerDip = Math.pow(Math.max(0, Math.abs(u - 0.5) * 2 - 0.84) / 0.16, 2) * (compact ? 4 : 6);
+
+      var backH = (compact ? 9.5 : 14.2) * shoulder * (isSmall ? 0.82 : 1);
+      var backWave =
+        Math.sin(cx * 0.017 + seed) * (compact ? 2.6 : 4.2) +
+        Math.sin(cx * 0.048 + seed * 1.9) * (compact ? 1.5 : 2.3);
+
+      var frontH = (compact ? 6.2 : 9.2) * shoulder * (isSmall ? 0.82 : 1);
+      var frontWave =
+        Math.cos(cx * 0.024 + seed * 0.8) * (compact ? 1.8 : 2.9) +
+        Math.sin(cx * 0.064 + seed * 2.3) * (compact ? 1.1 : 1.7);
+
+      var lipDrop = (compact ? 4.2 : 6.2) * shoulder + Math.sin(cx * 0.046 + seed) * 1.8;
+
+      backTop.push({ x: cx, y: Math.max(2.0, borderY + cornerDip - backH - backWave * 0.55) });
+      frontTop.push({ x: cx, y: Math.max(3.5, borderY + cornerDip - frontH - frontWave * 0.5) });
+      botPts.push({ x: cx, y: borderY + cornerDip + Math.max(1.5, lipDrop) });
     }
 
     ctx.save();
-    // 1. Deep contact shadow beneath overhanging snow lip
+    // 1. Soft Ambient Occlusion shadow cast onto card top bezel beneath snow overhang
     ctx.beginPath();
-    ctx.moveTo(topPts[0].x, borderY);
-    for (var s1 = 0; s1 < botPts.length; s1++) ctx.lineTo(botPts[s1].x, botPts[s1].y + 4.0);
-    ctx.lineTo(w, borderY);
+    ctx.moveTo(botPts[0].x, borderY + 1);
+    for (var s1 = 0; s1 < botPts.length; s1++) ctx.lineTo(botPts[s1].x, botPts[s1].y + 4.8);
+    ctx.lineTo(botPts[botPts.length - 1].x, borderY + 1);
     ctx.closePath();
-    ctx.fillStyle = "rgba(2, 8, 24, 0.42)";
+    var shG = ctx.createLinearGradient(0, borderY, 0, borderY + 14);
+    shG.addColorStop(0, "rgba(2, 8, 26, 0.46)");
+    shG.addColorStop(1, "rgba(2, 8, 26, 0)");
+    ctx.fillStyle = shG;
     ctx.fill();
 
-    // 2. Refractive ringed icicles (clustered organically like real eaves!)
-    var icCount = isSmall ? 6 : compact ? 9 : Math.max(12, Math.min(22, Math.floor(w / 54)));
+    // 2. Clustered 3D refractive glass icicles hanging below snow overhang
+    var icCount = isSmall ? 6 : compact ? 9 : Math.max(13, Math.min(22, Math.floor(usableW / 52)));
     for (var ic = 0; ic < icCount; ic++) {
-      var ix = (0.04 + ((ic + 0.2 + rng() * 0.6) / icCount) * 0.92) * w;
-      var pIdx = Math.min(botPts.length - 1, Math.floor(ix / step));
-      var startY = botPts[pIdx].y - 1.6;
-      var maxLen = Math.max(7, h - startY - 3);
+      var ix = padX + (0.04 + ((ic + 0.18 + rng() * 0.64) / icCount) * 0.92) * usableW;
+      var pIdx = Math.min(botPts.length - 1, Math.max(0, Math.floor((ix - padX) / step)));
+      var startY = botPts[pIdx].y - 2.0;
+      var maxLen = Math.max(8, h - startY - 3);
       var isBig = ic % 3 === 0;
-      var icLen = Math.min(maxLen, (isBig ? (compact ? 11 : 16) : (compact ? 6.5 : 9)) + rng() * (compact ? 8 : 13));
-      drawRingedIcicle(ctx, ix, startY, icLen, (isBig ? 2.5 : 1.7) + rng() * 1.5, rng, sparklesOut);
+      var icLen = Math.min(maxLen, (isBig ? (compact ? 12.5 : 19) : (compact ? 7.5 : 11)) + rng() * (compact ? 9 : 14));
+      drawRingedIcicle(ctx, ix, startY, icLen, (isBig ? 2.7 : 1.9) + rng() * 1.4, rng, sparklesOut);
     }
 
-    // 3. Sculpted SSS snowdrift body + baked crystalline snow grain
+    // 3. Back snowdrift ridge (cool sunlit high layer)
     ctx.beginPath();
-    ctx.moveTo(topPts[0].x, topPts[0].y);
-    for (var t1 = 1; t1 < topPts.length; t1++) ctx.lineTo(topPts[t1].x, topPts[t1].y);
-    for (var b1 = botPts.length - 1; b1 >= 0; b1--) ctx.lineTo(botPts[b1].x, botPts[b1].y);
+    ctx.moveTo(backTop[0].x, backTop[0].y);
+    for (var bt1 = 1; bt1 < backTop.length; bt1++) ctx.lineTo(backTop[bt1].x, backTop[bt1].y);
+    for (var bb1 = botPts.length - 1; bb1 >= 0; bb1--) ctx.lineTo(botPts[bb1].x, botPts[bb1].y);
+    ctx.closePath();
+    var backSnowG = ctx.createLinearGradient(0, 2, 0, borderY + 6);
+    backSnowG.addColorStop(0, "rgba(255, 255, 255, 1)");
+    backSnowG.addColorStop(0.58, "rgba(229, 243, 255, 0.98)");
+    backSnowG.addColorStop(1, "rgba(162, 214, 253, 0.92)");
+    ctx.fillStyle = backSnowG;
+    ctx.fill();
+    applySnowGrainOverlay(ctx, 0.72);
+
+    // 4. Front sculpted overhanging snow pillow with crevice blue shadow + crisp specular ridge
+    ctx.beginPath();
+    ctx.moveTo(frontTop[0].x, frontTop[0].y);
+    for (var ft1 = 1; ft1 < frontTop.length; ft1++) ctx.lineTo(frontTop[ft1].x, frontTop[ft1].y);
+    for (var fb1 = botPts.length - 1; fb1 >= 0; fb1--) ctx.lineTo(botPts[fb1].x, botPts[fb1].y);
     ctx.closePath();
 
-    var snowG = ctx.createLinearGradient(0, 1, 0, borderY + 9);
-    snowG.addColorStop(0, "rgba(255, 255, 255, 1)");
-    snowG.addColorStop(0.45, "rgba(244, 250, 255, 0.99)");
-    snowG.addColorStop(0.78, "rgba(186, 230, 253, 0.94)");
-    snowG.addColorStop(1, "rgba(125, 211, 252, 0.84)");
-    ctx.fillStyle = snowG;
+    var frontSnowG = ctx.createLinearGradient(0, borderY - 10, 0, borderY + 10);
+    frontSnowG.addColorStop(0, "rgba(255, 255, 255, 0.99)");
+    frontSnowG.addColorStop(0.42, "rgba(240, 248, 255, 0.98)");
+    frontSnowG.addColorStop(0.76, "rgba(176, 224, 253, 0.94)");
+    frontSnowG.addColorStop(1, "rgba(104, 184, 248, 0.84)");
+    ctx.fillStyle = frontSnowG;
     ctx.fill();
-    applySnowGrainOverlay(ctx, 0.82);
+    applySnowGrainOverlay(ctx, 0.84);
 
-    // 4. Sculpted puffy drift pillows inside snow + bright sunlit rim + live snow crystal points
+    // Soft sculpted wind-hollows inside snowdrift
     ctx.save();
     ctx.clip();
-    for (var g = 0; g < Math.floor(w / 10); g++) {
-      var gx = rng() * w;
-      var gy = 2 + rng() * (borderY + 5);
-      var gr = 2.2 + rng() * 4.8;
-      ctx.fillStyle = g % 2 === 0 ? "rgba(255,255,255,0.68)" : "rgba(147,197,253,0.26)";
+    for (var g = 0; g < Math.floor(usableW / 12); g++) {
+      var gx = padX + rng() * usableW;
+      var gy = borderY - 6 + rng() * 12;
+      var gr = 2.6 + rng() * 5.2;
+      ctx.fillStyle = g % 2 === 0 ? "rgba(255,255,255,0.68)" : "rgba(125,195,252,0.28)";
       ctx.beginPath();
-      ctx.ellipse(gx, gy, gr, gr * 0.44, 0, 0, Math.PI * 2);
+      ctx.ellipse(gx, gy, gr, gr * 0.42, 0, 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.restore();
 
+    // Sunlit white rim on back & front snow crests
     ctx.strokeStyle = "rgba(255, 255, 255, 0.98)";
     ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.moveTo(topPts[0].x, topPts[0].y + 0.5);
-    for (var t2 = 1; t2 < topPts.length; t2++) ctx.lineTo(topPts[t2].x, topPts[t2].y + 0.5);
+    ctx.moveTo(backTop[0].x, backTop[0].y + 0.5);
+    for (var t2 = 1; t2 < backTop.length; t2++) ctx.lineTo(backTop[t2].x, backTop[t2].y + 0.5);
     ctx.stroke();
 
     if (snowTwinklesOut) {
-      var twCount = Math.max(5, Math.min(14, Math.floor(w / 62)));
+      var twCount = Math.max(5, Math.min(16, Math.floor(usableW / 58)));
       for (var tw = 0; tw < twCount; tw++) {
-        var tx = (0.06 + rng() * 0.88) * w;
-        var tpIdx = Math.min(topPts.length - 1, Math.floor(tx / step));
+        var tx = padX + (0.06 + rng() * 0.88) * usableW;
+        var tpIdx = Math.min(backTop.length - 1, Math.max(0, Math.floor((tx - padX) / step)));
         snowTwinklesOut.push({
           x: tx,
-          y: topPts[tpIdx].y + 2 + rng() * 5,
+          y: backTop[tpIdx].y + 2.5 + rng() * 6,
           phase: rng() * 6.28,
           speed: 2.2 + rng() * 2.8,
-          r: 2.2 + rng() * 1.4
+          r: 2.3 + rng() * 1.5
         });
       }
     }
 
-    // 5. Exterior botanical rim garland perched along TOP card border (New Year)
+    // 5. Graceful draped rim garland tucked beneath snow lip (New Year)
     var bulbs = [];
     if (withGarland) {
       var stamps = getSpruceStamps();
-      var swags = isSmall ? 2 : Math.max(3, Math.min(6, Math.round(w / 180)));
-      var sag = compact ? 6.2 : 9.6;
-      var yAnchor = borderY - 1.5;
+      var swags = isSmall ? 2 : Math.max(3, Math.min(6, Math.round(usableW / 185)));
+      var sag = compact ? 7.2 : 11.2;
+      var yAnchor = borderY + 0.5;
+      var xStart = padX + 8;
+      var spanW = Math.max(20, usableW - 16);
 
       for (var s = 0; s < swags; s++) {
-        var x1 = 10 + (s / swags) * (w - 20);
-        var x2 = 10 + ((s + 1) / swags) * (w - 20);
+        var x1 = xStart + (s / swags) * spanW;
+        var x2 = xStart + ((s + 1) / swags) * spanW;
         var mx = (x1 + x2) * 0.5;
-        var cy = yAnchor + sag * 1.45;
+        var cy = yAnchor + sag * 1.42;
 
-        // Lush miniature botanical spruce sprigs along the rim swag
-        var sprigs = compact ? 9 : 13;
+        // Delicate botanical pine sprigs along the catenary rim swag
+        var sprigs = compact ? 10 : 14;
         for (var k = 0; k <= sprigs; k++) {
           var ku = k / sprigs;
           var omk = 1 - ku;
@@ -1182,25 +1498,34 @@
           var py = omk * omk * yAnchor + 2 * omk * ku * cy + ku * ku * yAnchor;
           var tx = 2 * omk * (mx - x1) + 2 * ku * (x2 - mx);
           var ty = 2 * omk * (cy - yAnchor) + 2 * ku * (yAnchor - cy);
-          var st = stamps[(k % 3) + 1] || stamps[1];
+          var st = stamps[(k % 6) + 2] || stamps[2];
           if (st) {
-            var sc = compact ? 0.28 : 0.36;
+            var sc = compact ? 0.25 : 0.33;
             ctx.save();
             ctx.translate(px, py);
-            ctx.rotate(Math.atan2(ty, tx) + (rng() - 0.5) * 0.45);
+            ctx.rotate(Math.atan2(ty, tx) + (rng() - 0.5) * 0.42);
             ctx.scale(sc, sc * (k % 2 === 0 ? 1 : -1));
-            ctx.drawImage(st, -18, -22, 56, 44);
+            ctx.drawImage(st, -20, -26, 72, 52);
             ctx.restore();
           }
         }
 
-        // Subtle gold tinsel cord
-        ctx.strokeStyle = "rgba(253, 224, 71, 0.72)";
+        // Delicate gold tinsel thread
+        ctx.strokeStyle = "rgba(253, 224, 71, 0.78)";
         ctx.lineWidth = 1.05;
         ctx.beginPath();
         ctx.moveTo(x1, yAnchor);
         ctx.quadraticCurveTo(mx, cy, x2, yAnchor);
         ctx.stroke();
+
+        // Tiny glossy crimson holly berry at swag crest
+        if (s > 0) {
+          ctx.fillStyle = "#e11d48";
+          ctx.beginPath();
+          ctx.arc(x1 - 2, yAnchor + 1, 2.0, 0, Math.PI * 2);
+          ctx.arc(x1 + 2, yAnchor + 1, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+        }
 
         var perSwag = isSmall ? 3 : 4;
         for (var b = 0; b < perSwag; b++) {
@@ -1210,20 +1535,20 @@
           var by = omt * omt * yAnchor + 2 * omt * bt * cy + bt * bt * yAnchor;
           bulbs.push({
             x: bx,
-            y: by + 3.6,
+            y: by + 3.8,
             tone: GARLAND_TONES[(s * 3 + b + seed) % GARLAND_TONES.length],
             phase: (s * 4.2 + b * 1.6) % 6.28,
-            speed: 1.7 + ((b + s) % 3) * 0.55,
-            r: compact ? 2.6 : 3.2
+            speed: 1.65 + ((b + s) % 3) * 0.55,
+            r: compact ? 2.5 : 3.1
           });
         }
       }
 
-      // Colored light bounce onto snow ridge above each rim bulb
+      // Colored light bounce reflected onto the snow ridge above each rim bulb
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
       for (var bi0 = 0; bi0 < bulbs.length; bi0++) {
-        stampGlowSprite(ctx, bulbs[bi0].tone, bulbs[bi0].x, bulbs[bi0].y - 5.5, bulbs[bi0].r * 3.8, 0.34);
+        stampGlowSprite(ctx, bulbs[bi0].tone, bulbs[bi0].x, bulbs[bi0].y - 6, bulbs[bi0].r * 3.4, 0.3);
       }
       ctx.restore();
 
@@ -1231,17 +1556,17 @@
         var bl = bulbs[bi];
         var pal = BULB_PAL[bl.tone] || BULB_PAL.gold;
         ctx.fillStyle = "#1e293b";
-        ctx.fillRect(bl.x - 1.5, bl.y - 4.4, 3.0, 2.2);
+        ctx.fillRect(bl.x - 1.4, bl.y - 4.4, 2.8, 2.2);
         ctx.fillStyle = "#facc15";
-        ctx.fillRect(bl.x - 1.5, bl.y - 2.4, 3.0, 1.0);
+        ctx.fillRect(bl.x - 1.5, bl.y - 2.4, 3.0, 0.95);
 
         var bg = ctx.createRadialGradient(bl.x - 0.6, bl.y - 0.6, 0.3, bl.x, bl.y, bl.r * 1.24);
         bg.addColorStop(0, pal.core);
-        bg.addColorStop(0.5, pal.mid);
+        bg.addColorStop(0.46, pal.mid);
         bg.addColorStop(1, pal.deep);
         ctx.fillStyle = bg;
         ctx.beginPath();
-        ctx.ellipse(bl.x, bl.y + 0.5, bl.r * 0.88, bl.r * 1.28, 0, 0, Math.PI * 2);
+        ctx.ellipse(bl.x, bl.y + 0.5, bl.r * 0.86, bl.r * 1.28, 0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -1260,72 +1585,84 @@
       { ox: w, oy: h, sx: -1, sy: -1 }
     ];
 
-    // Subtle frosted perimeter vignette (zero text obstruction)
-    var edgeW = Math.min(20, w * 0.034);
+    // Delicate frosted-glass perimeter mist (never covers text!)
+    var edgeW = Math.min(18, w * 0.03);
     var lG = ctx.createLinearGradient(0, 0, edgeW, 0);
-    lG.addColorStop(0, "rgba(224,242,254,0.26)");
+    lG.addColorStop(0, "rgba(224,242,254,0.22)");
     lG.addColorStop(1, "rgba(224,242,254,0)");
     ctx.fillStyle = lG;
     ctx.fillRect(0, 0, edgeW, h);
 
     var rG = ctx.createLinearGradient(w, 0, w - edgeW, 0);
-    rG.addColorStop(0, "rgba(224,242,254,0.26)");
+    rG.addColorStop(0, "rgba(224,242,254,0.22)");
     rG.addColorStop(1, "rgba(224,242,254,0)");
     ctx.fillStyle = rG;
     ctx.fillRect(w - edgeW, 0, edgeW, h);
 
-    // Organic curved ice-fern plume (looks like real frozen window flowers!)
-    var drawCurvedIcePlume = function (x, y, ang, len, curve, depth) {
-      if (depth <= 0 || len < 3.6) return;
-      var midAng = ang + curve * 0.45;
+    // Feathered botanical window-frost fern frond (looks like real frost crystals on cold glass)
+    var drawFrostFrond = function (x, y, ang, len, curve, depth) {
+      if (depth <= 0 || len < 3.5) return;
+      var midAng = ang + curve * 0.48;
       var endAng = ang + curve;
       var cx = x + Math.cos(midAng) * len * 0.55;
       var cy = y + Math.sin(midAng) * len * 0.55;
       var ex = x + Math.cos(endAng) * len;
       var ey = y + Math.sin(endAng) * len;
 
-      ctx.strokeStyle = "rgba(235, 248, 255, " + (0.1 + depth * 0.13).toFixed(3) + ")";
-      ctx.lineWidth = Math.max(0.35, depth * 0.36);
+      ctx.strokeStyle = "rgba(235, 248, 255, " + (0.08 + depth * 0.11).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(0.32, depth * 0.32);
       ctx.beginPath();
       ctx.moveTo(x, y);
       ctx.quadraticCurveTo(cx, cy, ex, ey);
       ctx.stroke();
 
-      // Fine crystalline barbs along the curved plume
-      var subLen = len * (0.5 + rng() * 0.14);
+      // Fine crystalline barbs along the frond
+      if (depth >= 2) {
+        var barbs = depth === 3 ? 6 : 4;
+        for (var b = 1; b <= barbs; b++) {
+          var bu = b / (barbs + 0.5);
+          var omb = 1 - bu;
+          var bx = omb * omb * x + 2 * omb * bu * cx + bu * bu * ex;
+          var by = omb * omb * y + 2 * omb * bu * cy + bu * bu * ey;
+          var bLen = len * (0.34 - bu * 0.16) * (0.75 + rng() * 0.4);
+          var bAng = ang + curve * bu;
+          ctx.strokeStyle = "rgba(224, 244, 255, " + (0.1 + (1 - bu) * 0.16).toFixed(3) + ")";
+          ctx.lineWidth = 0.45;
+          ctx.beginPath();
+          ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(bAng + 0.85) * bLen, by + Math.sin(bAng + 0.85) * bLen);
+          ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(bAng - 0.85) * bLen, by + Math.sin(bAng - 0.85) * bLen);
+          ctx.stroke();
+        }
+      }
+
+      var subLen = len * (0.5 + rng() * 0.12);
       var b1x = 0.36 * x + 0.48 * cx + 0.16 * ex;
       var b1y = 0.36 * y + 0.48 * cy + 0.16 * ey;
-      var b2x = 0.09 * x + 0.42 * cx + 0.49 * ex;
-      var b2y = 0.09 * y + 0.42 * cy + 0.49 * ey;
-
-      drawCurvedIcePlume(b1x, b1y, midAng + 0.78, subLen * 0.68, curve * 0.6, depth - 1);
-      drawCurvedIcePlume(b1x, b1y, midAng - 0.78, subLen * 0.68, -curve * 0.6, depth - 1);
-      drawCurvedIcePlume(b2x, b2y, endAng + 0.72, subLen * 0.54, curve * 0.5, depth - 1);
-      drawCurvedIcePlume(b2x, b2y, endAng - 0.72, subLen * 0.54, -curve * 0.5, depth - 1);
+      drawFrostFrond(b1x, b1y, midAng + 0.72, subLen * 0.65, curve * 0.6, depth - 1);
+      drawFrostFrond(b1x, b1y, midAng - 0.72, subLen * 0.65, -curve * 0.6, depth - 1);
     };
 
-    // Dual-bevel refractive hairline ice micro-fracture
     var drawMicroCrack = function (x, y, ang, len, depth) {
       if (depth <= 0 || len < 6) return;
       var cx = x, cy = y, ca = ang;
       var pts = [{ x: cx, y: cy }];
       for (var s = 0; s < 3; s++) {
         var sl = (len / 3) * (0.75 + rng() * 0.45);
-        ca += (rng() - 0.5) * 0.52;
+        ca += (rng() - 0.5) * 0.5;
         cx += Math.cos(ca) * sl;
         cy += Math.sin(ca) * sl;
         pts.push({ x: cx, y: cy });
       }
 
-      ctx.strokeStyle = "rgba(4, 16, 38, " + (0.24 + depth * 0.08).toFixed(3) + ")";
-      ctx.lineWidth = depth * 0.52;
+      ctx.strokeStyle = "rgba(4, 16, 38, " + (0.2 + depth * 0.08).toFixed(3) + ")";
+      ctx.lineWidth = depth * 0.45;
       ctx.beginPath();
       ctx.moveTo(pts[0].x + 0.7, pts[0].y + 0.9);
       for (var p1 = 1; p1 < pts.length; p1++) ctx.lineTo(pts[p1].x + 0.7, pts[p1].y + 0.9);
       ctx.stroke();
 
-      ctx.strokeStyle = "rgba(244, 250, 255, " + (0.3 + depth * 0.14).toFixed(3) + ")";
-      ctx.lineWidth = Math.max(0.4, depth * 0.36);
+      ctx.strokeStyle = "rgba(244, 250, 255, " + (0.26 + depth * 0.12).toFixed(3) + ")";
+      ctx.lineWidth = Math.max(0.38, depth * 0.32);
       ctx.beginPath();
       ctx.moveTo(pts[0].x, pts[0].y);
       for (var p2 = 1; p2 < pts.length; p2++) ctx.lineTo(pts[p2].x, pts[p2].y);
@@ -1336,47 +1673,47 @@
         sparklesOut.push({
           x: curCorner.ox + curCorner.sx * fk.x,
           y: curCorner.oy + curCorner.sy * fk.y,
-          r: 4.0
+          r: 3.8
         });
-        drawMicroCrack(fk.x, fk.y, ca + (rng() > 0.5 ? 0.65 : -0.65), len * 0.56, depth - 1);
+        drawMicroCrack(fk.x, fk.y, ca + (rng() > 0.5 ? 0.62 : -0.62), len * 0.54, depth - 1);
       }
-      drawMicroCrack(cx, cy, ca + (rng() - 0.5) * 0.35, len * 0.6, depth - 1);
+      drawMicroCrack(cx, cy, ca + (rng() - 0.5) * 0.35, len * 0.58, depth - 1);
     };
 
-    var reach = Math.max(58, Math.min(compact ? 112 : 148, Math.min(w, h) * (compact ? 0.26 : 0.29)));
-    var plumeAngles = [0.12, 0.36, 0.62, 0.88, 1.15, 1.4];
+    var reach = Math.max(54, Math.min(compact ? 104 : 132, Math.min(w, h) * (compact ? 0.24 : 0.27)));
+    var frondAngles = [0.14, 0.42, 0.72, 1.04, 1.36];
 
     for (var ci = 0; ci < corners.length; ci++) {
       var co = corners[ci];
       curCorner = co;
-      var lr = ci >= 2 ? reach * 0.9 : reach;
+      var lr = ci >= 2 ? reach * 0.88 : reach;
 
       ctx.save();
       ctx.translate(co.ox, co.oy);
       ctx.scale(co.sx, co.sy);
 
-      var fog = ctx.createRadialGradient(0, 0, 2, 0, 0, lr * 1.2);
-      fog.addColorStop(0, "rgba(236, 248, 255, 0.52)");
-      fog.addColorStop(0.36, "rgba(186, 230, 253, 0.22)");
-      fog.addColorStop(0.74, "rgba(147, 197, 253, 0.06)");
+      var fog = ctx.createRadialGradient(0, 0, 2, 0, 0, lr * 1.18);
+      fog.addColorStop(0, "rgba(236, 248, 255, 0.48)");
+      fog.addColorStop(0.34, "rgba(186, 230, 253, 0.2)");
+      fog.addColorStop(0.72, "rgba(147, 197, 253, 0.05)");
       fog.addColorStop(1, "rgba(147, 197, 253, 0)");
       ctx.fillStyle = fog;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.arc(0, 0, lr * 1.2, 0, Math.PI * 0.5);
+      ctx.arc(0, 0, lr * 1.18, 0, Math.PI * 0.5);
       ctx.closePath();
       ctx.fill();
 
-      // Delicate translucent crystalline facets right in the glass corner
+      // Delicate crystalline prism facets right at the glass corner
       for (var fc = 0; fc < 5; fc++) {
         var fa = (fc + 0.3 + rng() * 0.4) * (Math.PI * 0.5 / 5);
-        var fd = lr * (0.1 + rng() * 0.28);
+        var fd = lr * (0.08 + rng() * 0.24);
         var fx = Math.cos(fa) * fd;
         var fy = Math.sin(fa) * fd;
-        var fr = 6 + rng() * 10;
-        ctx.fillStyle = "rgba(255, 255, 255, " + (0.07 + rng() * 0.09).toFixed(3) + ")";
-        ctx.strokeStyle = "rgba(240, 249, 255, " + (0.14 + rng() * 0.16).toFixed(3) + ")";
-        ctx.lineWidth = 0.55;
+        var fr = 5.5 + rng() * 9;
+        ctx.fillStyle = "rgba(255, 255, 255, " + (0.06 + rng() * 0.08).toFixed(3) + ")";
+        ctx.strokeStyle = "rgba(240, 249, 255, " + (0.14 + rng() * 0.14).toFixed(3) + ")";
+        ctx.lineWidth = 0.5;
         ctx.beginPath();
         for (var v = 0; v < 5; v++) {
           var va = (v / 5) * 6.28 + fa;
@@ -1390,23 +1727,22 @@
       }
 
       // Fine hoarfrost crystalline stipple
-      var grains = Math.floor(lr * 2.6);
+      var grains = Math.floor(lr * 2.5);
       for (var g = 0; g < grains; g++) {
-        var dist = Math.pow(rng(), 1.8) * lr;
+        var dist = Math.pow(rng(), 1.85) * lr;
         var a = rng() * Math.PI * 0.5;
-        var ga = (1 - dist / lr) * (0.22 + rng() * 0.52);
+        var ga = (1 - dist / lr) * (0.2 + rng() * 0.48);
         ctx.fillStyle = "rgba(245,251,255," + ga.toFixed(3) + ")";
-        ctx.fillRect(Math.cos(a) * dist, Math.sin(a) * dist, 1.25, 1.25);
+        ctx.fillRect(Math.cos(a) * dist, Math.sin(a) * dist, 1.2, 1.2);
       }
 
-      // Curved botanical frost plumes
-      for (var f = 0; f < plumeAngles.length; f++) {
-        var curveDir = f % 2 === 0 ? 0.22 : -0.22;
-        drawCurvedIcePlume(2, 2, plumeAngles[f] + (rng() - 0.5) * 0.07, lr * (0.4 + rng() * 0.28), curveDir, 3);
+      for (var f = 0; f < frondAngles.length; f++) {
+        var curveDir = f % 2 === 0 ? 0.24 : -0.24;
+        drawFrostFrond(2, 2, frondAngles[f] + (rng() - 0.5) * 0.07, lr * (0.4 + rng() * 0.28), curveDir, 3);
       }
 
-      drawMicroCrack(0, 6 + rng() * 10, 0.36 + rng() * 0.25, lr * 0.55, 2);
-      drawMicroCrack(8 + rng() * 12, 0, 1.05 + rng() * 0.25, lr * 0.52, 2);
+      drawMicroCrack(0, 6 + rng() * 10, 0.36 + rng() * 0.24, lr * 0.46, 2);
+      drawMicroCrack(8 + rng() * 12, 0, 1.05 + rng() * 0.24, lr * 0.44, 2);
       ctx.restore();
     }
   }
@@ -1592,8 +1928,7 @@
   }
 
   /* ========================================================================
-     4. Surface Controller (Static Baked on Lite + Twinkle on Balanced +
-        Live Sunlit Snow Crystals, Traveling Icicle Gleams & Prismatic Frost)
+     5. Surface Controller (Unclipped Corner Trees Behind Text + Sculpted Cap)
      ======================================================================== */
 
   function createSurfaceController(host, config) {
@@ -1658,7 +1993,7 @@
         capCtx.globalCompositeOperation = "lighter";
         for (var b = 0; b < capBulbs.length; b++) {
           var bl = capBulbs[b];
-          stampGlowSprite(capCtx, bl.tone, bl.x, bl.y, bl.r * 4.5, 0.74);
+          stampGlowSprite(capCtx, bl.tone, bl.x, bl.y, bl.r * 3.8, 0.66);
         }
         capCtx.restore();
       }
@@ -1689,8 +2024,8 @@
       glintCtx.clearRect(0, 0, w, h);
 
       var capRect = capCanvas.getBoundingClientRect();
-      cw = Math.max(10, Math.floor(capRect.width || w - 6));
-      ch = Math.max(26, Math.floor(capRect.height || (config.compact ? 42 : 54)));
+      cw = Math.max(10, Math.floor(capRect.width || w + 4));
+      ch = Math.max(30, Math.floor(capRect.height || (config.compact ? 54 : 68)));
       capCanvas.width = Math.floor(cw * dpr);
       capCanvas.height = Math.floor(ch * dpr);
       capCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1732,6 +2067,7 @@
         }
       }
 
+      // 100% UNCLIPPED complete 3D spruce trees placed cleanly inside card margins!
       if (treeCanvas && treeCtx) {
         treeCanvas.width = Math.floor(w * dpr);
         treeCanvas.height = Math.floor(h * dpr);
@@ -1739,13 +2075,29 @@
         treeCtx.clearRect(0, 0, w, h);
 
         if ((activeSeason === "newyear" || activeSeason === "winter") && w >= 920) {
-          var th = Math.min(h * 0.88, 290);
+          var isTallCard = h >= 340;
+          var th = isTallCard ? Math.min(h * 0.56, 265) : Math.min(h * 0.84, 210);
           var tw = th * 0.68;
           var deco = activeSeason === "newyear";
-          var leftTree = createTreeModel(tw, th, deco, config.seed + 501);
-          var rightTree = createTreeModel(tw * 0.94, th * 0.94, deco, config.seed + 709);
-          if (leftTree) bgTrees.push({ tree: leftTree, x: -tw * 0.36, y: h - th + 4, alpha: deco ? 0.58 : 0.38 });
-          if (rightTree) bgTrees.push({ tree: rightTree, x: w - tw * 0.62, y: h - th * 0.94 + 4, alpha: deco ? 0.56 : 0.36 });
+          var padSide = 8;
+          var leftTree = createTreeModel(tw, th, deco, config.seed + 501, isTallCard);
+          var rightTree = createTreeModel(tw * 0.94, th * 0.94, deco, config.seed + 709, isTallCard);
+          if (leftTree) {
+            bgTrees.push({
+              tree: leftTree,
+              x: padSide,
+              y: h - th - 2,
+              alpha: isTallCard ? (deco ? 0.84 : 0.58) : (deco ? 0.66 : 0.44)
+            });
+          }
+          if (rightTree) {
+            bgTrees.push({
+              tree: rightTree,
+              x: w - tw * 0.94 - padSide,
+              y: h - th * 0.94 - 2,
+              alpha: isTallCard ? (deco ? 0.82 : 0.56) : (deco ? 0.64 : 0.42)
+            });
+          }
           for (var bt = 0; bt < bgTrees.length; bt++) {
             paintTreeLiveLights(treeCtx, bgTrees[bt].tree, bgTrees[bt].x, bgTrees[bt].y, 0, bgTrees[bt].alpha);
           }
@@ -1781,28 +2133,27 @@
 
         for (var b = 0; b < capBulbs.length; b++) {
           var bl = capBulbs[b];
-          var pulse = 0.42 + 0.58 * Math.pow(0.5 + 0.5 * Math.sin(t * bl.speed + bl.phase), 2);
+          var pulse = 0.36 + 0.64 * Math.pow(0.5 + 0.5 * Math.sin(t * bl.speed + bl.phase), 2);
           var boost = 0;
           if (high && isHovered) {
-            var bdx = bl.x - cursorX, bdy = bl.y - (cursorY + 14);
+            var bdx = bl.x - cursorX, bdy = bl.y - (cursorY + 20);
             var bd = Math.sqrt(bdx * bdx + bdy * bdy);
             if (bd < 95) boost = (1 - bd / 95) * 0.65;
           }
-          var hr = bl.r * (3.6 + (pulse + boost) * 3.5);
-          stampGlowSprite(capCtx, bl.tone, bl.x, bl.y, hr, 0.58 + (pulse + boost) * 0.42);
-          if (high && pulse + boost > 0.86) {
-            stampFlareSprite(capCtx, bl.tone, bl.x, bl.y, bl.r * 9.5, (pulse + boost - 0.86) * 2.8);
+          var hr = bl.r * (3.0 + (pulse + boost) * 2.8);
+          stampGlowSprite(capCtx, bl.tone, bl.x, bl.y, hr, 0.52 + (pulse + boost) * 0.42);
+          if (high && pulse + boost > 0.85) {
+            stampFlareSprite(capCtx, bl.tone, bl.x, bl.y, bl.r * 9.0, (pulse + boost - 0.85) * 2.8);
           }
         }
 
-        // High-tier diamond micro-twinkles across snowdrift crest + traveling icicle gleam
         if (high) {
           capCtx.globalAlpha = 1;
           for (var st = 0; st < snowTwinkles.length; st++) {
             var sw = snowTwinkles[st];
             var spark = Math.pow(0.5 + 0.5 * Math.sin(t * sw.speed + sw.phase), 6);
-            if (spark > 0.25) {
-              drawStarGlint(capCtx, sw.x, sw.y, sw.r * (0.6 + spark * 0.9), "rgba(255,255,255," + (spark * 0.92).toFixed(3) + ")", 4);
+            if (spark > 0.24) {
+              drawStarGlint(capCtx, sw.x, sw.y, sw.r * (0.6 + spark * 0.9), "rgba(255,255,255," + (spark * 0.94).toFixed(3) + ")", 4);
             }
           }
 
@@ -1814,9 +2165,9 @@
               var glintAmt = 0;
               if (sweepX > -50) {
                 var sDist = Math.abs(csp.x - sweepX);
-                if (sDist < 55) glintAmt = Math.max(glintAmt, (1 - sDist / 55) * 0.82);
+                if (sDist < 55) glintAmt = Math.max(glintAmt, (1 - sDist / 55) * 0.84);
               }
-              if (isHovered && cursorY < 78) {
+              if (isHovered && cursorY < 80) {
                 var cdx = Math.abs(csp.x - cursorX);
                 if (cdx < 135) glintAmt = Math.max(glintAmt, (1 - cdx / 135) * 0.96);
               }
@@ -1976,12 +2327,13 @@
   }
 
   /* ========================================================================
-     5. Masterpiece Header Border Garland (v6.0):
-        - Pre-baked Botanical Spruce Sprig Swags (dense 3D foliage, zero bar!)
-        - Holly Leaves & Crimson Berries, Layered Frosted Pinecones,
-          Pleated Velvet Bows, Miniature Blown-Glass Baubles, Gold Satin Ribbon
-        - Twisted Cord & Ribbed Vintage C9 Bulbs with Glowing Coiled Filament,
-          Dual-Stage Bloom, Anamorphic Star Flare & Coupled Wave Physics!
+     6. Unclipped Masterpiece Header Border Garland (v7.0):
+        - 24px Top Headroom inside Canvas: ZERO sliced bows, snow, or needles!
+        - 8 Natural Botanical Siberian Spruce Stamps (zero oval/caterpillar look)
+        - Sculpted Irregular Gravity-Draped Snow Powder (zero oval jellybeans!)
+        - Pleated Crimson Velvet Bows, Serrated Holly Leaves, 3D Pinecones,
+          Blown-Glass Ornaments, Metallic Gold Ribbon & Fluted C9 Bulbs
+        - Coupled Spring-Chain Wave Physics + Traveling Golden Shimmer + Sparks
      ======================================================================== */
 
   function buildGarlandController() {
@@ -1989,172 +2341,119 @@
     if (!header) return null;
 
     var container = null, canvas = null, ctx = null, staticBuf = null;
-    var w = 0, h = 98, dpr = 1;
-    var bulbs = [], icicleGlints = [], sparks = [];
+    var w = 0, h = 118, dpr = 1;
+    var bulbs = [], icicleGlints = [], ribbonTwinkles = [], sparks = [];
     var lastTs = 0, lastMoveX = 0, lastMoveTs = 0;
     var hoverX = -999, hoverY = -999, pointerBound = false;
-
-    var drawHollyLeaf = function (c, x, y, ang, sc) {
-      c.save();
-      c.translate(x, y);
-      c.rotate(ang);
-      c.scale(sc, sc);
-      var lg = c.createLinearGradient(0, -6, 15, 6);
-      lg.addColorStop(0, "#064e3b");
-      lg.addColorStop(0.5, "#15803d");
-      lg.addColorStop(1, "#052e16");
-      c.fillStyle = lg;
-      c.beginPath();
-      c.moveTo(0, 0);
-      c.quadraticCurveTo(4, -5.5, 6, -3.5);
-      c.quadraticCurveTo(10, -7, 13, -3);
-      c.lineTo(17, 0);
-      c.lineTo(13, 3);
-      c.quadraticCurveTo(10, 7, 6, 3.5);
-      c.quadraticCurveTo(4, 5.5, 0, 0);
-      c.closePath();
-      c.fill();
-      c.strokeStyle = "rgba(187, 247, 208, 0.45)";
-      c.lineWidth = 0.7;
-      c.beginPath();
-      c.moveTo(1.5, 0);
-      c.lineTo(15, 0);
-      c.stroke();
-      c.restore();
-    };
-
-    var drawLayeredPinecone = function (c, x, y, rot, sc) {
-      c.save();
-      c.translate(x, y);
-      c.rotate(rot);
-      c.scale(sc, sc);
-      var cg = c.createRadialGradient(-1.4, -2.2, 1, 0, 1, 9.5);
-      cg.addColorStop(0, "#b45309");
-      cg.addColorStop(0.48, "#6b3114");
-      cg.addColorStop(1, "#271006");
-      c.fillStyle = cg;
-      c.beginPath();
-      c.ellipse(0, 0, 5.8, 8.6, 0, 0, Math.PI * 2);
-      c.fill();
-
-      for (var row = -5.5; row <= 5.5; row += 2.3) {
-        var rw = 4.6 - Math.abs(row) * 0.34;
-        c.strokeStyle = "rgba(251, 191, 36, 0.36)";
-        c.lineWidth = 0.8;
-        c.beginPath();
-        c.arc(0, row, rw, 0.22, Math.PI - 0.22);
-        c.stroke();
-      }
-      c.fillStyle = "rgba(244, 250, 255, 0.8)";
-      c.beginPath();
-      c.ellipse(-1.4, -4.4, 2.8, 1.4, -0.22, 0, Math.PI * 2);
-      c.fill();
-      c.restore();
-    };
 
     var drawPleatedVelvetBow = function (c, jx, jy, sc) {
       c.save();
       c.translate(jx, jy);
       c.scale(sc, sc);
 
-      drawHollyLeaf(c, -2, 3, 2.55, 0.88);
-      drawHollyLeaf(c, 2, 3, 0.58, 0.88);
+      drawHollyLeaf(c, -2, 3, 2.52, 0.92);
+      drawHollyLeaf(c, 2, 3, 0.62, 0.92);
+      drawHollyLeaf(c, -1, -2, -2.5, 0.72);
+      drawHollyLeaf(c, 1, -2, -0.64, 0.72);
 
-      // Flowing crimson tails with golden edge
+      // Flowing crimson tails with golden piping
       c.fillStyle = "#9f1239";
       c.beginPath();
       c.moveTo(-2, 2);
-      c.quadraticCurveTo(-8, 11, -11.5, 17.5);
-      c.lineTo(-6.2, 15.2);
+      c.quadraticCurveTo(-8.5, 11.5, -12, 18.5);
+      c.lineTo(-6.2, 16);
       c.quadraticCurveTo(-3.8, 10, -0.5, 3);
       c.closePath();
       c.fill();
 
       c.beginPath();
       c.moveTo(2, 2);
-      c.quadraticCurveTo(8, 11, 11.5, 17.5);
-      c.lineTo(6.2, 15.2);
+      c.quadraticCurveTo(8.5, 11.5, 12, 18.5);
+      c.lineTo(6.2, 16);
       c.quadraticCurveTo(3.8, 10, 0.5, 3);
       c.closePath();
       c.fill();
 
-      // Volumetric crimson velvet loops
-      var lG = c.createLinearGradient(-13, -6, 0, 5);
+      // Volumetric crimson velvet loops (fit cleanly inside 24px top headroom!)
+      var lG = c.createLinearGradient(-14, -7, 0, 5);
       lG.addColorStop(0, "#fda4af");
-      lG.addColorStop(0.35, "#e11d48");
-      lG.addColorStop(0.78, "#9f1239");
+      lG.addColorStop(0.32, "#e11d48");
+      lG.addColorStop(0.76, "#9f1239");
       lG.addColorStop(1, "#4c0519");
       c.fillStyle = lG;
       c.beginPath();
       c.moveTo(0, 0);
-      c.bezierCurveTo(-6, -7.2, -15, -5.8, -13.8, 0.8);
-      c.bezierCurveTo(-12.4, 6.6, -4.5, 4.6, 0, 1.8);
+      c.bezierCurveTo(-6.5, -7.8, -15.5, -6.2, -14.2, 0.8);
+      c.bezierCurveTo(-12.6, 6.8, -4.5, 4.8, 0, 1.8);
       c.closePath();
       c.fill();
 
-      var rG = c.createLinearGradient(13, -6, 0, 5);
+      var rG = c.createLinearGradient(14, -7, 0, 5);
       rG.addColorStop(0, "#fda4af");
-      rG.addColorStop(0.35, "#e11d48");
-      rG.addColorStop(0.78, "#9f1239");
+      rG.addColorStop(0.32, "#e11d48");
+      rG.addColorStop(0.76, "#9f1239");
       rG.addColorStop(1, "#4c0519");
       c.fillStyle = rG;
       c.beginPath();
       c.moveTo(0, 0);
-      c.bezierCurveTo(6, -7.2, 15, -5.8, 13.8, 0.8);
-      c.bezierCurveTo(12.4, 6.6, 4.5, 4.6, 0, 1.8);
+      c.bezierCurveTo(6.5, -7.8, 15.5, -6.2, 14.2, 0.8);
+      c.bezierCurveTo(12.6, 6.8, 4.5, 4.8, 0, 1.8);
       c.closePath();
       c.fill();
 
-      c.strokeStyle = "rgba(254, 240, 138, 0.84)";
+      // Gold piping & interior velvet pleat highlights
+      c.strokeStyle = "rgba(254, 240, 138, 0.86)";
       c.lineWidth = 0.85;
       c.beginPath();
-      c.moveTo(-11.5, 0.2); c.quadraticCurveTo(-6.5, -2.8, -2, 0.2);
-      c.moveTo(11.5, 0.2); c.quadraticCurveTo(6.5, -2.8, 2, 0.2);
+      c.moveTo(-11.8, 0.2); c.quadraticCurveTo(-6.5, -3.0, -2, 0.2);
+      c.moveTo(11.8, 0.2); c.quadraticCurveTo(6.5, -3.0, 2, 0.2);
       c.stroke();
 
-      // 3 glossy 3D holly berries nestled in knot
-      var berries = [{ dx: -3.5, dy: 1.8 }, { dx: 3.5, dy: 1.8 }, { dx: 0, dy: -1.5 }];
+      // 3 glossy 3D holly berries nestled in velvet knot
+      var berries = [{ dx: -3.6, dy: 1.8 }, { dx: 3.6, dy: 1.8 }, { dx: 0, dy: -1.6 }];
       for (var bo = 0; bo < berries.length; bo++) {
         var rx = berries[bo].dx, ry = berries[bo].dy;
         var bg = c.createRadialGradient(rx - 1.0, ry - 1.0, 0.3, rx, ry, 3.6);
         bg.addColorStop(0, "#ffffff");
-        bg.addColorStop(0.3, "#fb7185");
+        bg.addColorStop(0.28, "#fb7185");
         bg.addColorStop(0.82, "#be123c");
         bg.addColorStop(1, "#4c0519");
         c.fillStyle = bg;
         c.beginPath();
-        c.arc(rx, ry, 3.2, 0, Math.PI * 2);
+        c.arc(rx, ry, 3.25, 0, Math.PI * 2);
         c.fill();
       }
       c.restore();
     };
 
     var buildMasterpieceSpruceSwags = function (sCtx, sw) {
-      var rng = makeRng(20261209);
+      var rng = makeRng(20261210);
       var stamps = getSpruceStamps();
       var isMobile = sw <= 768;
       var isSmall = sw <= 480;
       var arches = isSmall ? 2 : isMobile ? 3 : sw < 1140 ? 4 : 5;
       var archW = sw / arches;
       var sag = isSmall ? 12 : isMobile ? 16 : 24;
-      var topY = isMobile ? 6 : 8;
+      // Generous top headroom matching CSS top: calc(100% - 22px) -> ZERO top slicing!
+      var topY = isSmall ? 14 : isMobile ? 16 : 24;
       bulbs = [];
+      ribbonTwinkles = [];
 
-      var steps = isSmall ? 18 : isMobile ? 26 : 38;
+      var steps = isSmall ? 22 : isMobile ? 30 : 44;
 
       for (var a = 0; a < arches; a++) {
         var x1 = a * archW;
         var x2 = (a + 1) * archW;
         var mx = (x1 + x2) * 0.5;
-        var cy = topY + sag * 1.85;
+        var cy = topY + sag * 1.82;
 
-        // Soft diffused floating shadow beneath evergreen arch
+        // Soft diffused shadow beneath evergreen bough for realistic 3D lift
         sCtx.save();
         sCtx.shadowColor = "rgba(4, 18, 28, 0.34)";
-        sCtx.shadowBlur = isMobile ? 7 : 12;
-        sCtx.shadowOffsetY = isMobile ? 3 : 5;
-        sCtx.strokeStyle = "rgba(4, 34, 22, 0.55)";
-        sCtx.lineWidth = isMobile ? 7 : 11;
+        sCtx.shadowBlur = isMobile ? 7 : 13;
+        sCtx.shadowOffsetY = isMobile ? 3 : 6;
+        sCtx.strokeStyle = "rgba(3, 28, 18, 0.52)";
+        sCtx.lineWidth = isMobile ? 6.5 : 10.5;
         sCtx.lineCap = "round";
         sCtx.beginPath();
         sCtx.moveTo(x1, topY);
@@ -2162,7 +2461,7 @@
         sCtx.stroke();
         sCtx.restore();
 
-        // Layer 1 & 2: Dense pre-baked botanical spruce sprig stamps (back dark shadow + mid lush spruce)
+        // 3 lush botanical passes using all 8 randomized Siberian spruce sprig stamps
         for (var pass = 0; pass < 3; pass++) {
           for (var i = 0; i <= steps; i++) {
             var u = i / steps;
@@ -2173,97 +2472,99 @@
             var ty = 2 * omu * (cy - topY) + 2 * u * (topY - cy);
             var tang = Math.atan2(ty, tx);
 
-            var baseScale = isSmall ? 0.42 : isMobile ? 0.52 : 0.72;
-            var stIdx = pass === 0 ? 0 : pass === 1 ? (i % 2 === 0 ? 1 : 2) : 3;
-            var st = stamps[stIdx] || stamps[1];
-            if (!st) continue;
-
+            var baseScale = isSmall ? 0.36 : isMobile ? 0.44 : 0.62;
+            var band = pass === 0 ? 0 : pass === 1 ? (i % 2 === 0 ? 1 : 2) : 3;
             if (pass === 2 && i % 2 === 1) continue;
 
             for (var side = -1; side <= 1; side += 2) {
-              if (pass === 2 && side < 0 && rng() > 0.5) continue;
-              var sc = baseScale * (pass === 0 ? 1.1 : pass === 2 ? 0.82 : 0.96) * (0.82 + rng() * 0.34);
-              var tilt = side * (0.28 + rng() * 0.48);
+              if (pass === 2 && side < 0 && rng() > 0.55) continue;
+              var st = stamps[band * 2 + (rng() > 0.5 ? 1 : 0)] || stamps[2];
+              if (!st) continue;
+              var sc = baseScale * (pass === 0 ? 1.08 : pass === 2 ? 0.78 : 0.94) * (0.8 + rng() * 0.36);
+              var tilt = side * (0.26 + rng() * 0.52);
               sCtx.save();
-              sCtx.translate(px + (rng() - 0.5) * 4, py + (pass === 0 ? 2 : -1) + (rng() - 0.5) * 3);
+              sCtx.translate(px + (rng() - 0.5) * 4.5, py + (pass === 0 ? 2.2 : -0.8) + (rng() - 0.5) * 3.2);
               sCtx.rotate(tang + tilt);
               sCtx.scale(sc, sc * side);
-              sCtx.drawImage(st, -14, -22, 56, 44);
+              sCtx.drawImage(st, -16, -26, 72, 52);
               sCtx.restore();
             }
           }
         }
 
-        // Layer 3: Sculpted crystalline snow pillows resting atop the spruce arch
+        // Natural irregular gravity-settled snow clumps along upper arch contour (NO oval jellybeans!)
         if (!isSmall) {
-          var drifts = isMobile ? 3 : 5;
-          for (var dr = 0; dr < drifts; dr++) {
-            var du = (dr + 0.5) / drifts;
-            var omd = 1 - du;
-            var dx = omd * omd * x1 + 2 * omd * du * mx + du * du * x2;
-            var dy = omd * omd * topY + 2 * omd * du * cy + du * du * topY - (isMobile ? 4 : 6.8);
-            var rx = (isMobile ? 8 : 14.5) + rng() * 6.5;
-            var ry = (isMobile ? 2.6 : 4.0) + rng() * 1.5;
-            var sg = sCtx.createLinearGradient(dx, dy - ry, dx, dy + ry);
-            sg.addColorStop(0, "rgba(255,255,255,0.98)");
-            sg.addColorStop(0.58, "rgba(224,242,254,0.88)");
-            sg.addColorStop(1, "rgba(147,197,253,0.52)");
-            sCtx.fillStyle = sg;
-            sCtx.beginPath();
-            sCtx.ellipse(dx, dy, rx, ry, (du - 0.5) * 0.28, 0, Math.PI * 2);
-            sCtx.fill();
-            applySnowGrainOverlay(sCtx, 0.64);
+          var clumps = isMobile ? 3 : 4;
+          for (var cl = 0; cl < clumps; cl++) {
+            var cStart = 0.08 + (cl / clumps) * 0.84;
+            var cEnd = Math.min(0.94, cStart + 0.14 + rng() * 0.05);
+            var sTop = [], sBot = [];
+            var segs = 6;
+            for (var cs = 0; cs <= segs; cs++) {
+              var su = cStart + (cEnd - cStart) * (cs / segs);
+              var oms = 1 - su;
+              var sx = oms * oms * x1 + 2 * oms * su * mx + su * su * x2;
+              var sy = oms * oms * topY + 2 * oms * su * cy + su * su * topY - (isMobile ? 4.2 : 6.6);
+              var arch = Math.pow(Math.sin((cs / segs) * Math.PI), 0.65);
+              var th = (isMobile ? 3.2 : 4.8) * arch * (0.72 + rng() * 0.5);
+              sTop.push({ x: sx, y: sy - th * 0.85 });
+              sBot.push({ x: sx, y: sy + th * 0.42 + (rng() - 0.35) * 2.0 });
+            }
+            drawOrganicSnowClump(sCtx, sTop, sBot, 0.74);
           }
         }
 
-        // Layer 4: Woven metallic gold-edged satin ribbon spiraling over & under the arch
+        // Woven metallic gold-edged satin ribbon spiraling gracefully through the arch
         sCtx.save();
         var ribGrad = sCtx.createLinearGradient(x1, topY, x2, cy);
-        ribGrad.addColorStop(0, "#ca8a04");
-        ribGrad.addColorStop(0.25, "#fef08a");
+        ribGrad.addColorStop(0, "#b45309");
+        ribGrad.addColorStop(0.24, "#fef08a");
         ribGrad.addColorStop(0.5, "#eab308");
-        ribGrad.addColorStop(0.75, "#fef9c3");
-        ribGrad.addColorStop(1, "#b45309");
+        ribGrad.addColorStop(0.76, "#fef9c3");
+        ribGrad.addColorStop(1, "#92400e");
         sCtx.strokeStyle = ribGrad;
         sCtx.lineWidth = isMobile ? 1.8 : 2.6;
         sCtx.lineCap = "round";
         sCtx.beginPath();
-        for (var g = 0; g <= 38; g++) {
-          var gu = g / 38;
+        for (var g = 0; g <= 40; g++) {
+          var gu = g / 40;
           var omgu = 1 - gu;
           var gx = omgu * omgu * x1 + 2 * omgu * gu * mx + gu * gu * x2;
           var gy = omgu * omgu * topY + 2 * omgu * gu * cy + gu * gu * topY + Math.sin(gu * Math.PI * 5) * (isMobile ? 3.2 : 5.2);
           if (g === 0) sCtx.moveTo(gx, gy);
           else sCtx.lineTo(gx, gy);
+          if (g % 10 === 5) {
+            ribbonTwinkles.push({ x: gx, y: gy, phase: rng() * 6.28, speed: 2.0 + rng() * 2.2, r: isMobile ? 2.2 : 3.2 });
+          }
         }
         sCtx.stroke();
         sCtx.restore();
 
-        // Miniature blown-glass ornaments tucked right into the evergreen swag
+        // Blown-glass miniature ornaments tucked into the evergreen arch
         if (!isSmall) {
           var miniOrns = isMobile ? 2 : 3;
           for (var mo = 0; mo < miniOrns; mo++) {
             var mou = (mo + 0.5) / miniOrns;
             var omm = 1 - mou;
             var mox = omm * omm * x1 + 2 * omm * mou * mx + mou * mou * x2;
-            var moy = omm * omm * topY + 2 * omm * mou * cy + mou * mou * topY + (mo % 2 === 0 ? -1 : 3);
-            var mor = isMobile ? 4.2 : 5.6;
+            var moy = omm * omm * topY + 2 * omm * mou * cy + mou * mou * topY + (mo % 2 === 0 ? -1 : 3.5);
+            var mor = isMobile ? 4.4 : 5.8;
             var mTone = (a + mo) % 3 === 0 ? "ruby" : (a + mo) % 3 === 1 ? "gold" : "ice";
             drawGlassBauble(sCtx, mox, moy, mor, mTone, true);
           }
         }
 
-        // Twisted dark-green electrical cord + register C9 faceted vintage bulbs
+        // Twisted evergreen electrical cord + hanging fluted vintage C9 bulbs
         var perArch = isSmall ? 3 : isMobile ? 4 : 5;
         var prevBx = x1, prevBy = topY + 2;
-        sCtx.strokeStyle = "rgba(8, 32, 22, 0.86)";
+        sCtx.strokeStyle = "rgba(6, 28, 18, 0.88)";
         sCtx.lineWidth = isMobile ? 1.15 : 1.5;
 
         for (var b = 0; b < perArch; b++) {
           var bt = (b + 0.5) / perArch;
           var omt = 1 - bt;
           var bx = omt * omt * x1 + 2 * omt * bt * mx + bt * bt * x2;
-          var by = omt * omt * topY + 2 * omt * bt * cy + bt * bt * topY + (isMobile ? 3 : 5.5);
+          var by = omt * omt * topY + 2 * omt * bt * cy + bt * bt * topY + (isMobile ? 3.5 : 6.0);
 
           sCtx.beginPath();
           sCtx.moveTo(prevBx, prevBy);
@@ -2281,7 +2582,7 @@
             angle: 0,
             vel: 0,
             boost: 0,
-            scale: isSmall ? 0.66 : isMobile ? 0.78 : 1.04
+            scale: isSmall ? 0.68 : isMobile ? 0.8 : 1.06
           });
         }
         sCtx.beginPath();
@@ -2290,33 +2591,38 @@
         sCtx.stroke();
       }
 
-      // Arch crest clusters: frosted pinecones + holly leaves + pleated crimson velvet bows
+      // Arch crest clusters: frosted pinecones + holly leaves + pleated crimson velvet bows (100% unclipped!)
       for (var j = 1; j < arches; j++) {
         var jx = j * archW;
-        var jy = topY + (isMobile ? 4 : 6);
-        var sc = isMobile ? 0.74 : 1.04;
-        drawLayeredPinecone(sCtx, jx - 8.5 * sc, jy + 6 * sc, 0.38, sc * 0.94);
-        drawLayeredPinecone(sCtx, jx + 8.5 * sc, jy + 6 * sc, -0.38, sc * 0.94);
+        var jy = topY + (isMobile ? 2 : 3);
+        var sc = isMobile ? 0.76 : 1.05;
+        drawLayeredPinecone(sCtx, jx - 8.5 * sc, jy + 6.5 * sc, 0.38, sc * 0.94);
+        drawLayeredPinecone(sCtx, jx + 8.5 * sc, jy + 6.5 * sc, -0.38, sc * 0.94);
         drawPleatedVelvetBow(sCtx, jx, jy, sc);
       }
     };
 
     var buildWinterHeaderIcicles = function (sCtx, sw) {
       var rng = makeRng(20260115);
+      var isMobile = sw <= 768;
+      var topY = isMobile ? 14 : 22;
       icicleGlints = [];
 
-      var shelfG = sCtx.createLinearGradient(0, 0, 0, 11);
-      shelfG.addColorStop(0, "rgba(255, 255, 255, 0.98)");
-      shelfG.addColorStop(0.55, "rgba(224, 242, 254, 0.88)");
-      shelfG.addColorStop(1, "rgba(147, 197, 253, 0)");
-      sCtx.fillStyle = shelfG;
-      sCtx.fillRect(0, 0, sw, 11);
+      // Sculpted frosty snow shelf right along header border
+      var sTop = [], sBot = [];
+      var step = 10;
+      for (var x = 0; x <= sw + step; x += step) {
+        var cx = Math.min(sw, x);
+        sTop.push({ x: cx, y: topY - 4 - Math.sin(cx * 0.03) * 1.8 });
+        sBot.push({ x: cx, y: topY + 4 + Math.cos(cx * 0.04) * 1.6 });
+      }
+      drawOrganicSnowClump(sCtx, sTop, sBot, 0.72);
 
       var count = Math.max(12, Math.min(38, Math.floor(sw / 42)));
       for (var i = 0; i < count; i++) {
         var ix = ((i + 0.18 + rng() * 0.64) / count) * sw;
-        var len = (i % 3 === 0 ? 18 : 9.5) + rng() * (sw < 640 ? 10 : 19);
-        drawRingedIcicle(sCtx, ix, 2, len, (i % 3 === 0 ? 2.6 : 1.8) + rng() * 1.6, rng, icicleGlints);
+        var len = (i % 3 === 0 ? 19 : 10) + rng() * (sw < 640 ? 10 : 20);
+        drawRingedIcicle(sCtx, ix, topY + 2, len, (i % 3 === 0 ? 2.7 : 1.9) + rng() * 1.6, rng, icicleGlints);
       }
     };
 
@@ -2329,7 +2635,6 @@
       c.rotate(b.angle * (Math.PI / 180));
       c.scale(sc, sc);
 
-      // Threaded metallic socket + golden collar
       var sockG = c.createLinearGradient(-3.8, 0, 3.8, 0);
       sockG.addColorStop(0, "#0f172a");
       sockG.addColorStop(0.38, "#64748b");
@@ -2345,11 +2650,11 @@
       c.fillStyle = brassG;
       c.fillRect(-3.8, 5.4, 7.6, 1.8);
 
-      // Fluted diamond-faceted C9 glass envelope
+      // Rich jewel-toned fluted C9 glass bulb
       var bodyG = c.createRadialGradient(-2.0, 14, 1.0, 0, 17, 13);
       bodyG.addColorStop(0, pal.core);
-      bodyG.addColorStop(0.38, pal.mid);
-      bodyG.addColorStop(0.84, pal.deep);
+      bodyG.addColorStop(0.36, pal.mid);
+      bodyG.addColorStop(0.82, pal.deep);
       bodyG.addColorStop(1, pal.dark);
       c.fillStyle = bodyG;
 
@@ -2360,16 +2665,16 @@
       c.closePath();
       c.fill();
 
-      // Subtle vertical glass flute ribs catching interior light
-      c.strokeStyle = "rgba(255, 255, 255, 0.24)";
-      c.lineWidth = 0.7;
+      // Subtle vertical glass flute ribs
+      c.strokeStyle = "rgba(255, 255, 255, 0.26)";
+      c.lineWidth = 0.72;
       c.beginPath();
       c.moveTo(-2.1, 7.8); c.quadraticCurveTo(-4.0, 15.5, -0.4, 25.4);
       c.moveTo(2.1, 7.8);  c.quadraticCurveTo(4.0, 15.5, 0.4, 25.4);
       c.stroke();
 
-      // Glowing coiled tungsten filament inside glass
-      c.strokeStyle = "rgba(255, 255, 245, " + (0.76 + intensity * 0.24).toFixed(2) + ")";
+      // Glowing coiled tungsten filament
+      c.strokeStyle = "rgba(255, 255, 245, " + (0.78 + intensity * 0.22).toFixed(2) + ")";
       c.lineWidth = 1.15;
       c.beginPath();
       c.moveTo(-1.3, 9.2);
@@ -2378,18 +2683,18 @@
       c.lineTo(1.3, 9.2);
       c.stroke();
 
-      // Crisp curved glass highlight crescent
-      c.fillStyle = "rgba(255, 255, 255, 0.86)";
+      // Crisp curved specular highlight
+      c.fillStyle = "rgba(255, 255, 255, 0.88)";
       c.beginPath();
       c.ellipse(-2.9, 13.8, 1.4, 3.8, 0.22, 0, Math.PI * 2);
       c.fill();
 
-      // Dual-stage additive optical bloom + upward spruce bounce + subtle anamorphic flare
+      // Crisp jewel additive optical bloom + upward colored reflection on spruce needles
       c.globalCompositeOperation = "lighter";
-      stampGlowSprite(c, b.tone, 0, 16, 21 + intensity * 19, 0.58 + intensity * 0.42);
-      stampGlowSprite(c, b.tone, 0, -6, 21, 0.24 + intensity * 0.3);
-      if (showFlare && intensity > 0.66) {
-        stampFlareSprite(c, b.tone, 0, 16, 36 + intensity * 26, (intensity - 0.66) * 2.1);
+      stampGlowSprite(c, b.tone, 0, 16, 18 + intensity * 16, 0.52 + intensity * 0.42);
+      stampGlowSprite(c, b.tone, 0, -6, 19, 0.2 + intensity * 0.26);
+      if (showFlare && intensity > 0.68) {
+        stampFlareSprite(c, b.tone, 0, 16, 34 + intensity * 24, (intensity - 0.68) * 2.2);
       }
 
       c.restore();
@@ -2401,7 +2706,7 @@
       if (!rect.width) return;
       dpr = getTargetDpr();
       w = Math.floor(rect.width);
-      h = Math.floor(rect.height) || 98;
+      h = Math.floor(rect.height) || 118;
 
       canvas.width = Math.floor(w * dpr);
       canvas.height = Math.floor(h * dpr);
@@ -2416,6 +2721,7 @@
 
       bulbs = [];
       icicleGlints = [];
+      ribbonTwinkles = [];
       sparks = [];
 
       if (activeSeason === "newyear") buildMasterpieceSpruceSwags(sCtx, w);
@@ -2437,17 +2743,17 @@
       if (activeSeason === "newyear") {
         // Coupled spring-chain wave propagation + gentle ambient winter breeze
         if (!isStaticPass && high && bulbs.length > 0) {
-          var breeze = Math.sin(t * 0.9) * 3.2 + Math.sin(t * 2.1) * 1.4;
+          var breeze = Math.sin(t * 0.85) * 3.0 + Math.sin(t * 2.05) * 1.4;
           for (var k = 0; k < bulbs.length; k++) {
             var bk = bulbs[k];
             var neighborPull = 0;
-            if (k > 0) neighborPull += (bulbs[k - 1].angle - bk.angle) * 16;
-            if (k < bulbs.length - 1) neighborPull += (bulbs[k + 1].angle - bk.angle) * 16;
-            bk.vel += (-104 * bk.angle - 3.9 * bk.vel + neighborPull + breeze * Math.cos(k * 0.6 + t * 0.5)) * dt;
+            if (k > 0) neighborPull += (bulbs[k - 1].angle - bk.angle) * 18;
+            if (k < bulbs.length - 1) neighborPull += (bulbs[k + 1].angle - bk.angle) * 18;
+            bk.vel += (-106 * bk.angle - 3.8 * bk.vel + neighborPull + breeze * Math.cos(k * 0.6 + t * 0.5)) * dt;
           }
           for (var m = 0; m < bulbs.length; m++) {
             bulbs[m].angle += bulbs[m].vel * dt;
-            bulbs[m].boost = Math.max(0, bulbs[m].boost - dt * 1.25);
+            bulbs[m].boost = Math.max(0, bulbs[m].boost - dt * 1.2);
           }
         } else if (isStaticPass) {
           for (var z = 0; z < bulbs.length; z++) {
@@ -2457,9 +2763,24 @@
           }
         }
 
+        // Subtle traveling shimmer wave along the gold ribbon
+        if (high && !isStaticPass && ribbonTwinkles.length > 0) {
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          for (var rt = 0; rt < ribbonTwinkles.length; rt++) {
+            var tw = ribbonTwinkles[rt];
+            var gl = Math.pow(0.5 + 0.5 * Math.sin(t * tw.speed + tw.phase), 6);
+            if (gl > 0.25) {
+              drawStarGlint(ctx, tw.x, tw.y, tw.r * (0.65 + gl * 0.85), "rgba(255,250,210," + (gl * 0.85).toFixed(3) + ")", 4);
+            }
+          }
+          ctx.restore();
+        }
+
         for (var i = 0; i < bulbs.length; i++) {
           var b = bulbs[i];
-          var breath = isStaticPass ? 0.58 : 0.34 + 0.5 * Math.pow(0.5 + 0.5 * Math.sin(t * b.speed + b.phase), 2);
+          var wave = 0.2 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.6 - i * 0.55), 3);
+          var breath = isStaticPass ? 0.56 : 0.3 + 0.44 * Math.pow(0.5 + 0.5 * Math.sin(t * b.speed + b.phase), 2) + wave;
           drawRibbedVintageBulb(ctx, b, Math.min(1, breath + b.boost), high && !isStaticPass);
         }
 
@@ -2491,7 +2812,7 @@
           var amt = 0;
           if (sweepX > -60) {
             var sd = Math.abs(ig.x - sweepX);
-            if (sd < 65) amt = Math.max(amt, (1 - sd / 65) * 0.78);
+            if (sd < 65) amt = Math.max(amt, (1 - sd / 65) * 0.8);
           }
           if (hoverX > -100) {
             var dx = ig.x - hoverX, dy = ig.y - hoverY, d2 = dx * dx + dy * dy;
@@ -2530,7 +2851,7 @@
 
     var loopTask = registerLoopTask(loop, function () {
       if (!isHighActive()) return 50;
-      return isSwinging() ? 0 : 34;
+      return isSwinging() ? 0 : 32;
     });
 
     var wake = function () {
@@ -2576,7 +2897,7 @@
         if (activeSeason !== "newyear" && activeSeason !== "winter") return;
         var rect = container.getBoundingClientRect();
         var relY = e.clientY - rect.top;
-        if (relY < -16 || relY > rect.height + 12) {
+        if (relY < -8 || relY > rect.height + 10) {
           hoverX = -999;
           hoverY = -999;
           return;
@@ -2596,10 +2917,10 @@
         for (var i = 0; i < bulbs.length; i++) {
           var b = bulbs[i];
           var bdx = relX - b.x, bdy = relY - (b.y + 15);
-          if (bdx * bdx + bdy * bdy < 680 && b.boost < 0.62) {
+          if (bdx * bdx + bdy * bdy < 720 && b.boost < 0.62) {
             impulseBulb(i, -dir * mag, 1, true);
-            impulseBulb(i - 1, -dir * mag * 0.42, 0.56, false);
-            impulseBulb(i + 1, -dir * mag * 0.42, 0.56, false);
+            impulseBulb(i - 1, -dir * mag * 0.44, 0.58, false);
+            impulseBulb(i + 1, -dir * mag * 0.44, 0.58, false);
           }
         }
       }, { passive: true });
@@ -2630,6 +2951,7 @@
       container = canvas = ctx = staticBuf = null;
       bulbs = [];
       icicleGlints = [];
+      ribbonTwinkles = [];
       sparks = [];
     };
 
@@ -2650,10 +2972,12 @@
   }
 
   /* ========================================================================
-     6. Footer 2.5D Isometric Holiday Gifts Scene (.site-footer)
-        Back snowbank -> Stamped Spruce Boughs + Glass Bauble -> Luxury 2.5D
-        Textured Gift Boxes with Gold Tags & Multi-Loop Bows -> Draped Fairy
-        Wire -> Foreground Fluffy Snowbank -> Live Warm Glows
+     7. Footer Masterpiece Holiday Diorama (.site-footer):
+        - Distant Moonlit Snow Ridge + Mid Snow Shelf + Foreground Crystalline
+          Snowbank wrapping smoothly around gift bases
+        - Left & Right Unclipped Miniature Spruce Trees + 5 Luxury 2.5D Gift
+          Box Styles + Pinecones + Blown-Glass Baubles + Glowing Lanterns
+        - Draped Warm Fairy-Light Wire + Live Shimmering Snow Crystals & Motes
      ======================================================================== */
 
   function buildFooterGiftsController() {
@@ -2675,201 +2999,87 @@
     var staticBuf = null;
     var w = 0, h = 0, dpr = 1, isVisible = true;
     var fairyLights = [];
+    var snowSparkles = [];
+    var footerMotes = [];
 
-    var drawIsometricGift = function (c, x, baseY, bw, bh, depth, sideDir, style, tilt) {
+    var drawMiniLantern = function (c, x, baseY, sc) {
       c.save();
       c.translate(x, baseY);
-      c.rotate(tilt);
+      c.scale(sc, sc);
 
-      var sX = sideDir * depth;
-      var sY = -depth * 0.44;
-
-      // Ground contact shadow
-      c.fillStyle = "rgba(2, 10, 28, 0.48)";
+      // Soft warm glow pool cast onto snow below lantern
+      var pool = c.createRadialGradient(0, -4, 2, 0, -4, 34);
+      pool.addColorStop(0, "rgba(254, 240, 138, 0.34)");
+      pool.addColorStop(0.55, "rgba(251, 191, 36, 0.12)");
+      pool.addColorStop(1, "rgba(251, 191, 36, 0)");
+      c.fillStyle = pool;
       c.beginPath();
-      c.ellipse(sX * 0.36, 2.6, bw * 0.64 + depth * 0.42, 5.2, 0, 0, Math.PI * 2);
+      c.ellipse(0, 0, 32, 10, 0, 0, Math.PI * 2);
       c.fill();
 
-      // Shaded 2.5D side wall
-      var fxEdge = sideDir > 0 ? bw * 0.5 : -bw * 0.5;
-      c.fillStyle = style.side;
+      // Base plinth
+      c.fillStyle = "#1e293b";
+      c.fillRect(-7, -3, 14, 3);
+
+      // Warm glass chamber
+      var gG = c.createRadialGradient(0, -12, 1, 0, -12, 8);
+      gG.addColorStop(0, "#ffffff");
+      gG.addColorStop(0.42, "#fef08a");
+      gG.addColorStop(1, "#d97706");
+      c.fillStyle = gG;
+      c.fillRect(-5.2, -19, 10.4, 16);
+
+      // Dark forged iron frame mullions
+      c.strokeStyle = "#0f172a";
+      c.lineWidth = 1.4;
+      c.strokeRect(-5.5, -19, 11, 16);
       c.beginPath();
-      c.moveTo(fxEdge, 0);
-      c.lineTo(fxEdge + sX, sY);
-      c.lineTo(fxEdge + sX, -bh + sY);
-      c.lineTo(fxEdge, -bh);
-      c.closePath();
-      c.fill();
-
-      // Front wrapped body
-      var bG = c.createLinearGradient(-bw * 0.5, -bh, bw * 0.5, 0);
-      bG.addColorStop(0, style.frontHi);
-      bG.addColorStop(0.54, style.front);
-      bG.addColorStop(1, style.frontDark);
-      c.fillStyle = bG;
-      c.fillRect(-bw * 0.5, -bh, bw, bh);
-
-      // Luxury embossed wrap textures
-      c.save();
-      c.beginPath();
-      c.rect(-bw * 0.5, -bh, bw, bh);
-      c.clip();
-      if (style.pattern === "stripes") {
-        c.strokeStyle = "rgba(255, 255, 255, 0.16)";
-        c.lineWidth = Math.max(2, bw * 0.085);
-        for (var st = -bw; st < bw; st += bw * 0.26) {
-          c.beginPath();
-          c.moveTo(st, -bh - 4);
-          c.lineTo(st + bh * 0.72, 4);
-          c.stroke();
-        }
-      } else if (style.pattern === "stars") {
-        for (var sy = -bh * 0.8; sy < -4; sy += bh * 0.34) {
-          for (var sx = -bw * 0.34; sx <= bw * 0.34; sx += bw * 0.34) {
-            drawStarGlint(c, sx, sy, Math.max(2.3, bw * 0.078), "rgba(254, 240, 138, 0.46)", 4);
-          }
-        }
-      } else if (style.pattern === "diamond") {
-        c.strokeStyle = "rgba(254, 240, 138, 0.18)";
-        c.lineWidth = 0.9;
-        var sp = Math.max(7, bw * 0.24);
-        for (var dx = -bw; dx < bw; dx += sp) {
-          c.beginPath();
-          c.moveTo(dx, -bh); c.lineTo(dx + bh * 0.7, 0);
-          c.moveTo(dx + bh * 0.7, -bh); c.lineTo(dx, 0);
-          c.stroke();
-        }
-      } else {
-        c.fillStyle = "rgba(255, 255, 255, 0.15)";
-        c.fillRect(-bw * 0.42, -bh, bw * 0.24, bh);
-      }
-      c.restore();
-
-      // Satin metallic ribbons on front & side
-      var rw = Math.max(4.6, bw * 0.175);
-      var rG = c.createLinearGradient(-rw * 0.5, 0, rw * 0.5, 0);
-      rG.addColorStop(0, style.rib);
-      rG.addColorStop(0.42, style.ribHi);
-      rG.addColorStop(1, style.rib);
-      c.fillStyle = rG;
-      c.fillRect(-rw * 0.5, -bh, rw, bh);
-      c.fillRect(-bw * 0.5, -bh * 0.5 - rw * 0.4, bw, rw * 0.8);
-
-      c.fillStyle = style.ribDark;
-      c.beginPath();
-      c.moveTo(fxEdge, -bh * 0.5 - rw * 0.4);
-      c.lineTo(fxEdge + sX, -bh * 0.5 - rw * 0.4 + sY);
-      c.lineTo(fxEdge + sX, -bh * 0.5 + rw * 0.4 + sY);
-      c.lineTo(fxEdge, -bh * 0.5 + rw * 0.4);
-      c.closePath();
-      c.fill();
-
-      // Overhanging 2.5D lid + crisp shadow beneath lid
-      var lidH = Math.max(6.8, bh * 0.24);
-      var lidW = bw + 4.8;
-      var lidEdge = sideDir > 0 ? lidW * 0.5 : -lidW * 0.5;
-
-      c.fillStyle = "rgba(2, 8, 22, 0.38)";
-      c.fillRect(-bw * 0.5, -bh + lidH - 1, bw, 3.4);
-
-      c.fillStyle = style.top;
-      c.beginPath();
-      c.moveTo(-lidW * 0.5, -bh - 1);
-      c.lineTo(lidW * 0.5, -bh - 1);
-      c.lineTo(lidW * 0.5 + sX, -bh - 1 + sY);
-      c.lineTo(-lidW * 0.5 + sX, -bh - 1 + sY);
-      c.closePath();
-      c.fill();
-
-      c.fillStyle = style.side;
-      c.beginPath();
-      c.moveTo(lidEdge, -bh - 1);
-      c.lineTo(lidEdge + sX, -bh - 1 + sY);
-      c.lineTo(lidEdge + sX, -bh - 1 + lidH + sY);
-      c.lineTo(lidEdge, -bh - 1 + lidH);
-      c.closePath();
-      c.fill();
-
-      c.fillStyle = bG;
-      c.fillRect(-lidW * 0.5, -bh - 1, lidW, lidH);
-      c.fillStyle = "rgba(255, 255, 255, 0.28)";
-      c.fillRect(-lidW * 0.5, -bh - 1, lidW, 1.8);
-
-      c.fillStyle = style.ribHi;
-      c.beginPath();
-      c.moveTo(-rw * 0.5, -bh - 1);
-      c.lineTo(rw * 0.5, -bh - 1);
-      c.lineTo(rw * 0.5 + sX, -bh - 1 + sY);
-      c.lineTo(-rw * 0.5 + sX, -bh - 1 + sY);
-      c.closePath();
-      c.fill();
-      c.fillStyle = rG;
-      c.fillRect(-rw * 0.5, -bh - 1, rw, lidH);
-
-      // Small golden gift tag dangling from ribbon on larger boxes
-      if (bw >= 34) {
-        c.save();
-        c.translate(rw * 0.45, -bh + lidH * 0.65);
-        c.rotate(0.24 * sideDir);
-        c.fillStyle = "#fef9c3";
-        c.strokeStyle = "#d97706";
-        c.lineWidth = 0.7;
-        c.beginPath();
-        c.roundRect ? c.roundRect(0, 0, 7.5, 5.2, 1.2) : c.rect(0, 0, 7.5, 5.2);
-        c.fill();
-        c.stroke();
-        c.restore();
-      }
-
-      // Sculpted 4-loop satin bow + curling ribbon tails
-      var bowX = sX * 0.42;
-      var bowY = -bh - 1 + sY * 0.42;
-      var bowR = Math.max(6.2, bw * 0.24);
-
-      c.strokeStyle = style.rib;
-      c.lineWidth = 1.6;
-      c.beginPath();
-      c.moveTo(bowX - 2, bowY); c.quadraticCurveTo(bowX - bowR, bowY + 2, bowX - bowR * 1.2, bowY + 7.5);
-      c.moveTo(bowX + 2, bowY); c.quadraticCurveTo(bowX + bowR, bowY + 2, bowX + bowR * 1.2, bowY + 7.5);
+      c.moveTo(0, -19); c.lineTo(0, -3);
       c.stroke();
 
-      c.strokeStyle = style.ribHi;
-      c.fillStyle = style.rib;
-      c.lineWidth = 1.3;
+      // Pagoda cap & hanging ring
+      c.fillStyle = "#0f172a";
       c.beginPath();
-      c.ellipse(bowX - bowR * 0.74, bowY - bowR * 0.44, bowR * 0.84, bowR * 0.46, -0.44, 0, Math.PI * 2);
-      c.ellipse(bowX + bowR * 0.74, bowY - bowR * 0.44, bowR * 0.84, bowR * 0.46, 0.44, 0, Math.PI * 2);
+      c.moveTo(-7.5, -19);
+      c.lineTo(0, -25.5);
+      c.lineTo(7.5, -19);
+      c.closePath();
       c.fill();
+
+      c.strokeStyle = "#facc15";
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.arc(0, -27.5, 2.2, 0, Math.PI * 2);
       c.stroke();
 
-      c.fillStyle = style.ribHi;
+      // Small snow tuft on lantern roof
+      c.fillStyle = "rgba(248, 252, 255, 0.94)";
       c.beginPath();
-      c.ellipse(bowX - bowR * 0.42, bowY - bowR * 0.64, bowR * 0.48, bowR * 0.28, -0.25, 0, Math.PI * 2);
-      c.ellipse(bowX + bowR * 0.42, bowY - bowR * 0.64, bowR * 0.48, bowR * 0.28, 0.25, 0, Math.PI * 2);
+      c.moveTo(-6, -20.2);
+      c.quadraticCurveTo(0, -26.2, 5.5, -20.5);
+      c.quadraticCurveTo(0, -22, -6, -20.2);
       c.fill();
 
-      c.beginPath();
-      c.arc(bowX, bowY - 2, Math.max(2.8, rw * 0.45), 0, Math.PI * 2);
-      c.fill();
       c.restore();
     };
 
-    var drawSnowBankLayer = function (c, bw, bh, heightPx, phase, alphaTop, alphaBot, withGrain) {
+    var drawSnowBankLayer = function (c, bw, bh, heightPx, phase, colTop, colMid, colBot, withGrain) {
       var sG = c.createLinearGradient(0, bh - heightPx, 0, bh);
-      sG.addColorStop(0, "rgba(248, 252, 255, " + alphaTop + ")");
-      sG.addColorStop(0.55, "rgba(186, 230, 253, " + ((alphaTop + alphaBot) * 0.5).toFixed(2) + ")");
-      sG.addColorStop(1, "rgba(147, 197, 253, " + alphaBot + ")");
+      sG.addColorStop(0, colTop);
+      sG.addColorStop(0.54, colMid);
+      sG.addColorStop(1, colBot);
       c.fillStyle = sG;
       c.beginPath();
       c.moveTo(0, bh + 2);
-      for (var sx = 0; sx <= bw + 20; sx += 20) {
-        var sy = bh - heightPx * (0.48 + 0.32 * Math.sin(sx * 0.014 + phase) + 0.2 * Math.cos(sx * 0.036 + phase));
+      for (var sx = 0; sx <= bw + 18; sx += 18) {
+        var edgeRise = Math.pow(Math.abs(sx / Math.max(1, bw) - 0.5) * 2, 1.8) * (heightPx * 0.45);
+        var sy = bh - (heightPx * (0.48 + 0.28 * Math.sin(sx * 0.013 + phase) + 0.16 * Math.cos(sx * 0.032 + phase)) + edgeRise);
         c.lineTo(Math.min(bw, sx), sy);
       }
       c.lineTo(bw, bh + 2);
       c.closePath();
       c.fill();
-      if (withGrain) applySnowGrainOverlay(c, 0.68);
+      if (withGrain) applySnowGrainOverlay(c, 0.72);
     };
 
     var paintStaticAndLights = function (t, isStaticPass) {
@@ -2877,16 +3087,50 @@
       ctx.clearRect(0, 0, w, h);
       ctx.drawImage(staticBuf, 0, 0, w, h);
 
-      if (fairyLights.length > 0 && activeSeason === "newyear") {
+      var high = isHighActive();
+
+      // Soft ambient floating winter dust motes in dark footer sky
+      if (high && !isStaticPass && footerMotes.length > 0) {
+        ctx.save();
+        for (var m = 0; m < footerMotes.length; m++) {
+          var mo = footerMotes[m];
+          mo.x += mo.vx + Math.sin(t * 0.9 + mo.phase) * 0.14;
+          mo.y += mo.vy;
+          if (mo.y > h - 18) { mo.y = -4; mo.x = Math.random() * w; }
+          if (mo.x > w + 6) mo.x = -4;
+          if (mo.x < -6) mo.x = w + 4;
+          var ma = mo.alpha * (0.55 + 0.45 * Math.sin(t * 2.4 + mo.phase));
+          ctx.fillStyle = mo.warm ? "rgba(254,240,138," + ma.toFixed(3) + ")" : "rgba(224,242,254," + ma.toFixed(3) + ")";
+          ctx.beginPath();
+          ctx.arc(mo.x, mo.y, mo.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      if (activeSeason === "newyear" && fairyLights.length > 0) {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
-        var high = isHighActive();
         for (var i = 0; i < fairyLights.length; i++) {
           var fl = fairyLights[i];
-          var pulse = isStaticPass ? 0.64 : 0.38 + 0.62 * Math.pow(0.5 + 0.5 * Math.sin(t * fl.speed + fl.phase), 2);
-          stampGlowSprite(ctx, fl.tone, fl.x, fl.y, fl.r * (2.8 + pulse * 2.6), 0.54 + pulse * 0.44);
-          if (high && !isStaticPass && pulse > 0.82) {
-            stampFlareSprite(ctx, fl.tone, fl.x, fl.y, fl.r * 9, (pulse - 0.82) * 2.8);
+          var pulse = isStaticPass ? 0.66 : 0.36 + 0.64 * Math.pow(0.5 + 0.5 * Math.sin(t * fl.speed + fl.phase), 2);
+          stampGlowSprite(ctx, fl.tone, fl.x, fl.y, fl.r * (2.6 + pulse * 2.5), 0.52 + pulse * 0.44);
+          if (high && !isStaticPass && pulse > 0.8) {
+            stampFlareSprite(ctx, fl.tone, fl.x, fl.y, fl.r * 9.5, (pulse - 0.8) * 3.0);
+          }
+        }
+        ctx.restore();
+      }
+
+      // Shimmering snowbank diamond crystals
+      if (high && !isStaticPass && snowSparkles.length > 0) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (var s = 0; s < snowSparkles.length; s++) {
+          var sp = snowSparkles[s];
+          var gl = Math.pow(0.5 + 0.5 * Math.sin(t * sp.speed + sp.phase), 6);
+          if (gl > 0.24) {
+            drawStarGlint(ctx, sp.x, sp.y, sp.r * (0.65 + gl * 0.9), "rgba(240,249,255," + (gl * 0.92).toFixed(3) + ")", 4);
           }
         }
         ctx.restore();
@@ -2897,6 +3141,8 @@
       if (!canRenderStatic() || (activeSeason !== "newyear" && activeSeason !== "winter")) {
         canvas.classList.remove("is-ready");
         fairyLights = [];
+        snowSparkles = [];
+        footerMotes = [];
         return;
       }
 
@@ -2918,14 +3164,35 @@
 
       var rng = makeRng(20261231);
       fairyLights = [];
+      snowSparkles = [];
+      footerMotes = [];
 
-      // Layer 1: Soft background snowbank
-      var backSnowH = w < 640 ? 20 : 28;
-      drawSnowBankLayer(sCtx, w, h, backSnowH, 0.4, 0.54, 0.28, false);
+      // Subtle starry twilight dots in upper dark navy footer sky
+      var starCount = w < 640 ? 12 : 26;
+      for (var st = 0; st < starCount; st++) {
+        var stx = rng() * w;
+        var sty = 6 + rng() * Math.max(18, h * 0.45);
+        sCtx.fillStyle = "rgba(226, 232, 240, " + (0.14 + rng() * 0.34).toFixed(2) + ")";
+        sCtx.beginPath();
+        sCtx.arc(stx, sty, 0.7 + rng() * 0.9, 0, Math.PI * 2);
+        sCtx.fill();
+      }
+
+      // Layer 1: Distant moonlit snow hill silhouette
+      drawSnowBankLayer(
+        sCtx, w, h, w < 640 ? 28 : 38, 0.3,
+        "rgba(147, 197, 253, 0.24)", "rgba(96, 165, 250, 0.14)", "rgba(30, 58, 138, 0.08)", false
+      );
+
+      // Layer 2: Mid-ground snow shelf holding the gifts & trees
+      drawSnowBankLayer(
+        sCtx, w, h, w < 640 ? 20 : 28, 1.4,
+        "rgba(224, 242, 254, 0.62)", "rgba(186, 230, 253, 0.42)", "rgba(125, 211, 252, 0.26)", false
+      );
 
       if (activeSeason === "newyear") {
-        var baseY = h - (w < 640 ? 10 : 12);
-        var sc = w < 480 ? 0.66 : w < 768 ? 0.78 : w < 1080 ? 0.9 : 1.04;
+        var baseY = h - (w < 640 ? 13 : 16);
+        var sc = w < 480 ? 0.64 : w < 768 ? 0.78 : w < 1100 ? 0.9 : 1.04;
 
         var rubyStyle = {
           frontHi: "#e11d48", front: "#be123c", frontDark: "#881337",
@@ -2943,56 +3210,119 @@
           frontHi: "#fbbf24", front: "#d97706", frontDark: "#92400e",
           side: "#78350f", top: "#fde047", rib: "#be123c", ribHi: "#fda4af", ribDark: "#881337", pattern: "stripes"
         };
+        var ivoryStyle = {
+          frontHi: "#fffbeb", front: "#fef3c7", frontDark: "#fde68a",
+          side: "#d6c394", top: "#ffffff", rib: "#be123c", ribHi: "#fb7185", ribDark: "#881337", pattern: "tartan"
+        };
 
-        // Botanical spruce boughs framing gift piles on desktop/tablet
-        if (w >= 640) {
-          drawStampedPineBough(sCtx, 8, baseY - 3, 138 * sc, baseY - 18 * sc, 5.8 * sc, rng, 0.52);
-          drawStampedPineBough(sCtx, w - 8, baseY - 3, w - 138 * sc, baseY - 18 * sc, 5.8 * sc, rng, 0.52);
+        // Far-left & far-right complete unclipped miniature 3D spruce trees on wide desktop!
+        if (w >= 1060 && h >= 120) {
+          var mth = Math.min(h * 0.88, 128);
+          var mtw = mth * 0.7;
+          var ftL = createTreeModel(mtw, mth, true, 8811, false);
+          var ftR = createTreeModel(mtw, mth, true, 8837, false);
+          if (ftL) sCtx.drawImage(ftL.canvas, 4, h - mth - 4, mtw, mth);
+          if (ftR) sCtx.drawImage(ftR.canvas, w - mtw - 4, h - mth - 4, mtw, mth);
         }
 
-        // Left 2.5D gift cluster + glass ornament nestled in snow
-        drawIsometricGift(sCtx, 40 * sc + 16, baseY, 46 * sc, 38 * sc, 12 * sc, 1, rubyStyle, -0.03);
-        drawIsometricGift(sCtx, 84 * sc + 18, baseY + 2, 34 * sc, 28 * sc, 9.5 * sc, 1, sapphireStyle, 0.04);
-        if (w >= 960) {
-          drawIsometricGift(sCtx, 124 * sc + 20, baseY + 3, 28 * sc, 24 * sc, 8.5 * sc, 1, emeraldStyle, -0.025);
-          drawGlassBauble(sCtx, 152 * sc + 18, baseY - 5 * sc, 6.5 * sc, "gold", true);
+        // Lush snow-dusted spruce boughs framing the gift clusters
+        var leftOffset = w >= 1060 ? 58 : 14;
+        var rightOffset = w >= 1060 ? 58 : 14;
+        if (w >= 560) {
+          drawStampedPineBough(sCtx, leftOffset - 6, baseY - 2, leftOffset + 132 * sc, baseY - 16 * sc, 5.4 * sc, rng, 0.56);
+          drawStampedPineBough(sCtx, w - leftOffset + 6, baseY - 2, w - (rightOffset + 132 * sc), baseY - 16 * sc, 5.4 * sc, rng, 0.56);
         }
 
-        // Right 2.5D gift cluster + glass ornament nestled in snow
-        drawIsometricGift(sCtx, w - (40 * sc + 16), baseY, 44 * sc, 40 * sc, 12 * sc, -1, emeraldStyle, 0.03);
-        drawIsometricGift(sCtx, w - (86 * sc + 18), baseY + 2, 35 * sc, 27 * sc, 9.5 * sc, -1, goldStyle, -0.04);
-        if (w >= 960) {
-          drawIsometricGift(sCtx, w - (126 * sc + 20), baseY + 3, 29 * sc, 30 * sc, 8.5 * sc, -1, rubyStyle, 0.025);
-          drawGlassBauble(sCtx, w - (154 * sc + 18), baseY - 5 * sc, 6.5 * sc, "ruby", true);
+        // Left Luxury 2.5D Gift Cluster
+        drawIsometricGift(sCtx, leftOffset + 34 * sc, baseY, 44 * sc, 36 * sc, 11.5 * sc, 1, rubyStyle, -0.03);
+        drawIsometricGift(sCtx, leftOffset + 76 * sc, baseY + 2, 34 * sc, 28 * sc, 9.5 * sc, 1, sapphireStyle, 0.04);
+        if (w >= 760) {
+          drawIsometricGift(sCtx, leftOffset + 114 * sc, baseY + 3, 28 * sc, 23 * sc, 8.5 * sc, 1, ivoryStyle, -0.025);
+          drawLayeredPinecone(sCtx, leftOffset + 140 * sc, baseY + 1, 0.55, 0.85 * sc);
+          drawGlassBauble(sCtx, leftOffset + 154 * sc, baseY - 4 * sc, 6.2 * sc, "gold", true);
+          drawMiniLantern(sCtx, leftOffset + 174 * sc, baseY + 2, 0.92 * sc);
+          fairyLights.push({
+            x: leftOffset + 174 * sc, y: baseY - 10 * sc,
+            tone: "gold", r: 5.2 * sc, phase: 0.4, speed: 1.8
+          });
         }
 
-        // Subtle warm fairy-light wire draped around gift piles
-        var lCount = w < 640 ? 6 : 14;
+        // Right Luxury 2.5D Gift Cluster
+        drawIsometricGift(sCtx, w - (rightOffset + 34 * sc), baseY, 42 * sc, 38 * sc, 11.5 * sc, -1, emeraldStyle, 0.03);
+        drawIsometricGift(sCtx, w - (rightOffset + 78 * sc), baseY + 2, 34 * sc, 26 * sc, 9.5 * sc, -1, goldStyle, -0.04);
+        if (w >= 760) {
+          drawIsometricGift(sCtx, w - (rightOffset + 116 * sc), baseY + 3, 29 * sc, 29 * sc, 8.5 * sc, -1, rubyStyle, 0.025);
+          drawLayeredPinecone(sCtx, w - (rightOffset + 142 * sc), baseY + 1, -0.55, 0.85 * sc);
+          drawGlassBauble(sCtx, w - (rightOffset + 156 * sc), baseY - 4 * sc, 6.2 * sc, "ruby", true);
+          drawMiniLantern(sCtx, w - (rightOffset + 176 * sc), baseY + 2, 0.92 * sc);
+          fairyLights.push({
+            x: w - (rightOffset + 176 * sc), y: baseY - 10 * sc,
+            tone: "gold", r: 5.2 * sc, phase: 2.1, speed: 1.7
+          });
+        }
+
+        // Delicate warm fairy lights draped across both gift piles & lower snowbank
+        var lCount = w < 640 ? 8 : 16;
         for (var k = 0; k < lCount; k++) {
           var isRight = k % 2 === 1;
-          var gx = isRight ? w - (18 + rng() * 138 * sc) : 18 + rng() * 138 * sc;
-          var gy = baseY - (10 + rng() * 48 * sc);
+          var span = (w < 640 ? 115 : 168) * sc;
+          var gx = isRight ? w - (rightOffset + rng() * span) : leftOffset + rng() * span;
+          var gy = baseY - (6 + rng() * 42 * sc);
           fairyLights.push({
             x: gx,
             y: gy,
-            tone: k % 3 === 0 ? "gold" : k % 3 === 1 ? "pearl" : "ice",
-            r: (w < 640 ? 2.5 : 3.2) + rng() * 1.4,
+            tone: k % 4 === 0 ? "gold" : k % 4 === 1 ? "pearl" : k % 4 === 2 ? "ruby" : "ice",
+            r: (w < 640 ? 2.4 : 3.1) + rng() * 1.3,
             phase: rng() * 6.28,
             speed: 1.4 + rng() * 1.6
           });
         }
       }
 
-      // Layer 3: Foreground crystalline fluffy snow ridge tucking bottom edges of gifts
-      var frontSnowH = w < 640 ? 13 : 18;
-      drawSnowBankLayer(sCtx, w, h, frontSnowH, 2.3, 0.96, 0.72, true);
+      // Layer 3: Foreground fluffy crystalline snow ridge gently tucking bottom of gifts
+      var frontSnowH = w < 640 ? 15 : 21;
+      drawSnowBankLayer(
+        sCtx, w, h, frontSnowH, 2.35,
+        "rgba(255, 255, 255, 0.98)", "rgba(218, 239, 255, 0.92)", "rgba(147, 197, 253, 0.74)", true
+      );
+
+      // Register diamond snow sparkles across foreground snowbank
+      var spCount = w < 640 ? 8 : 18;
+      for (var sp = 0; sp < spCount; sp++) {
+        snowSparkles.push({
+          x: 14 + rng() * Math.max(10, w - 28),
+          y: h - (4 + rng() * (frontSnowH * 0.72)),
+          r: 2.2 + rng() * 1.5,
+          phase: rng() * 6.28,
+          speed: 2.0 + rng() * 2.6
+        });
+      }
+
+      // Subtle winter dust motes for High tier
+      var mCount = w < 640 ? 8 : 18;
+      for (var m = 0; m < mCount; m++) {
+        footerMotes.push({
+          x: rng() * w,
+          y: rng() * (h - 14),
+          vx: -0.1 + rng() * 0.25,
+          vy: 0.14 + rng() * 0.22,
+          r: 0.9 + rng() * 1.1,
+          alpha: 0.25 + rng() * 0.35,
+          phase: rng() * 6.28,
+          warm: activeSeason === "newyear" && m % 3 === 0
+        });
+      }
 
       paintStaticAndLights(0, true);
       canvas.classList.add("is-ready");
     };
 
     var stepFooter = function (ts) {
-      if (!isAnimActive() || !isVisible || doc.hidden || activeSeason !== "newyear" || fairyLights.length === 0) {
+      if (!isAnimActive() || !isVisible || doc.hidden) {
+        loopTask.stop();
+        return;
+      }
+      if (activeSeason !== "newyear" && activeSeason !== "winter") {
         loopTask.stop();
         return;
       }
@@ -3000,11 +3330,11 @@
     };
 
     var loopTask = registerLoopTask(stepFooter, function () {
-      return isHighActive() ? 42 : 64;
+      return isHighActive() ? 36 : 64;
     });
 
     var wake = function () {
-      if (isAnimActive() && isVisible && !doc.hidden && activeSeason === "newyear" && fairyLights.length > 0) {
+      if (isAnimActive() && isVisible && !doc.hidden && (activeSeason === "newyear" || (activeSeason === "winter" && isHighActive()))) {
         loopTask.start();
       } else {
         loopTask.stop();
@@ -3039,10 +3369,9 @@
   }
 
   /* ========================================================================
-     7. Cinema Hero Atmosphere:
-        - 6 Detailed Snow/Crystal/Bokeh Sprites with 3D Tumble Flutter
-        - Interactive Cursor Vortex Wake + Multi-Octave Gusting Wind
-        - 3D Botanical Spruce Trees + Subtle Festive Twilight Shimmer
+     8. Cinema Hero Atmosphere:
+        - Unclipped 3D Botanical Spruce Trees with Mini-Gifts & Live Ornaments
+        - 6 Crystalline Snow/Bokeh Sprites with 3D Tumble + Cursor Vortex Wake
         - Balanced Mobile Mode: Smooth 24fps Single-Plane Snowfall
      ======================================================================== */
 
@@ -3086,17 +3415,19 @@
 
     var rebuildHeroTrees = function () {
       heroTrees = [];
-      if (w < 820 || !isHighActive()) return;
+      if (w < 840 || !isHighActive()) return;
       if (activeSeason === "newyear" || activeSeason === "winter") {
         var deco = activeSeason === "newyear";
-        var mainH = Math.min(h * 0.9, 515);
-        var mainW = mainH * 0.7;
-        var mainTree = createTreeModel(mainW, mainH, deco, 901);
-        if (mainTree) heroTrees.push({ tree: mainTree, x: w - mainW * 0.72, y: h - mainH + 2, alpha: deco ? 0.95 : 0.74 });
-        if (w >= 1180) {
-          var sideH = mainH * 0.68, sideW = sideH * 0.7;
-          var sideTree = createTreeModel(sideW, sideH, deco, 412);
-          if (sideTree) heroTrees.push({ tree: sideTree, x: -sideW * 0.34, y: h - sideH + 2, alpha: deco ? 0.66 : 0.46 });
+        var mainH = Math.min(h * 0.86, 480);
+        var mainW = mainH * 0.72;
+        var mainTree = createTreeModel(mainW, mainH, deco, 901, true);
+        // 100% UNCLIPPED right Hero tree!
+        if (mainTree) heroTrees.push({ tree: mainTree, x: Math.max(8, w - mainW - 10), y: h - mainH - 2, alpha: deco ? 0.94 : 0.74 });
+        if (w >= 1240) {
+          var sideH = mainH * 0.64, sideW = sideH * 0.72;
+          var sideTree = createTreeModel(sideW, sideH, deco, 412, false);
+          // 100% UNCLIPPED left Hero accent tree!
+          if (sideTree) heroTrees.push({ tree: sideTree, x: 10, y: h - sideH - 2, alpha: deco ? 0.62 : 0.44 });
         }
       }
     };
@@ -3127,7 +3458,7 @@
       var denseMul = high ? (bw < 768 ? 0.65 : 1) : 0.34;
 
       if (activeSeason === "winter" || activeSeason === "newyear") {
-        var bCount = Math.max(20, Math.round(84 * denseMul));
+        var bCount = Math.max(20, Math.round(86 * denseMul));
         for (var i = 0; i < bCount; i++) {
           var stratum = i < bCount * 0.34 ? 0 : i < bCount * 0.68 ? 1 : 2;
           var spIdx = stratum === 0 ? 4 : stratum === 1 ? (i % 2 === 0 ? 3 : 1) : (i % 3 === 0 ? 0 : i % 3 === 1 ? 2 : 1);
@@ -3241,7 +3572,6 @@
           p.rot += (p.vrot + gust * 0.008) * speedScale;
           p.tumble += p.vtumble * speedScale;
 
-          // Subtle cursor air-vortex parting snowflakes naturally around pointer
           if (allowVortex && cursorX > 0 && p.sprite !== 5) {
             var fdx = p.x - cursorX, fdy = p.y - cursorY, fd2 = fdx * fdx + fdy * fdy;
             if (fd2 < 14400 && fd2 > 4) {
@@ -3388,7 +3718,6 @@
       var gust = Math.sin(t * 0.36) * 0.68 + Math.sin(t * 1.05) * 0.34;
       var speedScale = high ? 1 : 1.7;
 
-      // Subtle atmospheric aurora/winter light ribbon along upper Hero on High tier
       if (high && (activeSeason === "newyear" || activeSeason === "winter")) {
         bCtx.save();
         bCtx.globalCompositeOperation = "lighter";
@@ -3462,7 +3791,7 @@
   }
 
   /* ========================================================================
-     8. Preview Bar API & Staggered Non-Blocking Season Lifecycle
+     9. Preview Bar API & Staggered Non-Blocking Season Lifecycle
      ======================================================================== */
 
   function mountPreviewBar() {
