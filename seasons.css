@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Living Seasons v8.0 — Weather-Synced Cinema Diorama & Tactile Optics
-   - Live Open-Meteo Weather Sync (Wind Tilt, Deep-Frost Dust, Thaw Drips)
-   - Scroll-Inertia Header Garland Physics (Desktop + Mobile Touch)
-   - Directional Bump-Lit SSS Snowdrifts + Hero-to-Card Snowflake Landing
-   - Dual Lighting Scenarios: Crisp Frosty Day vs Cozy December Evening (16:00+)
-   - Vintage Hand-Painted Ornaments + Interactive Warm-Touch Frost Thaw
+   Living Seasons v9.0 — Botanical Cinema Diorama, Curl-Noise Snow & Living Frost
+   - Grounded Hero Snow Horizon + Multi-Layer Swaying Needle-by-Needle Spruces
+   - Scroll-Triggered Frost Crystallization + Organic Dew Thaw (Zero Rings!)
+   - Scroll-Angle Specular Glint + Curl-Noise Turbulence + Ground Pozemka
+   - Discreet Star & Gift Easter Eggs (Zero Extra UI, Zero Click Blocking)
+   - Deep Footer Winter Horizon (Distant Conifer Forest, Village Lights, Mist)
    Strict CSP safe, zero inline styles, 3-tier GPU & GOST R 52872-2019 ready
    ========================================================================== */
 
@@ -45,7 +45,12 @@ html:not([data-gfx-tier="high"]) .season-glint-canvas {
   display: none;
 }
 
-html[data-gfx-tier="lite"] .season-hero-canvas {
+/* Even in Lite (Эконом), keep back hero canvas static for the grounded snow horizon & trees */
+html[data-gfx-tier="lite"][data-season-canvas="static"] .season-hero-canvas--back {
+  opacity: 1;
+}
+
+html[data-gfx-tier="lite"]:not([data-season-canvas="static"]) .season-hero-canvas {
   display: none;
 }
 
@@ -81,6 +86,19 @@ html[data-season="newyear"] .cta-card::before {
 .live-widget > :not(.season-surface-canvas):not(.season-cap-canvas):not(.season-glint-canvas):not(.film-grain-layer):not(.holo-sheen) {
   position: relative;
   z-index: 3;
+}
+
+/* Protective frosted glass contrast backing on stats & CTA cards over corner trees */
+html[data-season="newyear"] .stats-banner .stat-item,
+html[data-season="winter"] .stats-banner .stat-item {
+  background: rgba(8, 17, 42, 0.56);
+  text-shadow: 0 1px 4px rgba(4, 10, 26, 0.72);
+}
+
+html[data-season="newyear"] .cta-card .cta-reason-card,
+html[data-season="winter"] .cta-card .cta-reason-card {
+  background: rgba(8, 17, 42, 0.58);
+  text-shadow: 0 1px 4px rgba(4, 10, 26, 0.72);
 }
 
 .season-surface-canvas,
@@ -214,7 +232,7 @@ html[data-season="autumn"] .cta-card {
 }
 
 /* ==========================================================================
-   Footer Luxury 2.5D Holiday Gifts & Multi-Layer Snowbank Diorama
+   Footer Deep Winter Village Landscape & 2.5D Gift Diorama
    ========================================================================== */
 
 html[data-season="newyear"] .site-footer,
@@ -224,9 +242,9 @@ html[data-season="winter"] .site-footer {
 }
 
 html[data-season="newyear"] .site-footer {
-  min-height: 154px;
+  min-height: 162px;
   padding-top: 32px;
-  padding-bottom: calc(66px + var(--safe-bottom, 0px));
+  padding-bottom: calc(70px + var(--safe-bottom, 0px));
   background: linear-gradient(180deg, #060d1f 0%, #0b1733 65%, #112448 100%);
 }
 
@@ -235,9 +253,9 @@ html[data-season="newyear"][data-season-time="evening"] .site-footer {
 }
 
 html[data-season="winter"] .site-footer {
-  min-height: 120px;
+  min-height: 126px;
   padding-top: 30px;
-  padding-bottom: calc(48px + var(--safe-bottom, 0px));
+  padding-bottom: calc(50px + var(--safe-bottom, 0px));
 }
 
 .site-footer > :not(.season-footer-canvas) {
@@ -246,7 +264,7 @@ html[data-season="winter"] .site-footer {
 }
 
 html[data-season="newyear"] .site-footer .footer-inner {
-  text-shadow: 0 1px 6px rgba(4, 10, 26, 0.88);
+  text-shadow: 0 1px 6px rgba(4, 10, 26, 0.9);
 }
 
 .season-footer-canvas {
@@ -264,6 +282,11 @@ html[data-season="newyear"] .site-footer .footer-inner {
 /* ==========================================================================
    Dual Lighting Scenarios: Frosty Day vs Cozy December Evening (WCAG AA safe)
    ========================================================================== */
+
+html[data-season="winter"] .hero-section,
+html[data-season="newyear"] .hero-section {
+  padding-bottom: 84px;
+}
 
 html[data-season="winter"]:not([data-gfx-tier="lite"]) .hero-section {
   background:
@@ -322,7 +345,6 @@ html[data-season="newyear"]:not([data-gfx-tier="lite"]) .hero-scrim {
     );
 }
 
-/* Cozy December Evening (16:00+ MSK): richer twilight right + warm lantern gold glow */
 html[data-season="newyear"][data-season-time="evening"]:not([data-gfx-tier="lite"]) .hero-section {
   background:
     radial-gradient(circle at 14% 14%, rgba(79, 70, 229, 0.2) 0%, transparent 46%),
@@ -495,6 +517,7 @@ body.modal-open .season-garland {
 
   html[data-season="newyear"] .hero-section {
     padding-top: 52px;
+    padding-bottom: 64px;
   }
 
   .season-cap-canvas,
@@ -507,12 +530,12 @@ body.modal-open .season-garland {
   }
 
   html[data-season="newyear"] .site-footer {
-    min-height: 180px;
-    padding-bottom: calc(116px + var(--safe-bottom, 0px));
+    min-height: 184px;
+    padding-bottom: calc(118px + var(--safe-bottom, 0px));
   }
 
   html[data-season="newyear"] body.has-quick-dock .site-footer {
-    padding-bottom: calc(158px + var(--safe-bottom, 0px));
+    padding-bottom: calc(160px + var(--safe-bottom, 0px));
   }
 
   body.has-quick-dock .season-preview-bar {
@@ -546,17 +569,19 @@ html[data-gfx-tier="lite"] .season-surface-canvas,
 html[data-gfx-tier="lite"] .season-cap-canvas,
 html[data-gfx-tier="lite"] .season-footer-canvas,
 html[data-gfx-tier="lite"] .season-garland,
-html[data-gfx-tier="lite"] .season-preview-btn {
+html[data-gfx-tier="lite"] .season-preview-btn,
+html[data-gfx-tier="lite"] .season-hero-canvas {
   animation: none !important;
   transition: none !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .season-hero-canvas,
+  .season-hero-canvas--front,
   .season-glint-canvas {
     display: none !important;
   }
 
+  .season-hero-canvas,
   .season-surface-canvas,
   .season-cap-canvas,
   .season-footer-canvas,
