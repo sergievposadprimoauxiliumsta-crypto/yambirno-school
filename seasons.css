@@ -1,8 +1,11 @@
 /* ==========================================================================
-   Living Seasons v7.0 — Photorealistic Cinema Diorama Engine
-   Unclipped Botanical Conifers, Sculpted SSS Snowdrifts, Glass Icicles,
-   Feathered Window Frost, Luxury 2.5D Footer Gift Diorama & 3-Tier GPU
-   Strict CSP safe, zero inline styles, GOST R 52872-2019 & print ready
+   Living Seasons v8.0 — Weather-Synced Cinema Diorama & Tactile Optics
+   - Live Open-Meteo Weather Sync (Wind Tilt, Deep-Frost Dust, Thaw Drips)
+   - Scroll-Inertia Header Garland Physics (Desktop + Mobile Touch)
+   - Directional Bump-Lit SSS Snowdrifts + Hero-to-Card Snowflake Landing
+   - Dual Lighting Scenarios: Crisp Frosty Day vs Cozy December Evening (16:00+)
+   - Vintage Hand-Painted Ornaments + Interactive Warm-Touch Frost Thaw
+   Strict CSP safe, zero inline styles, 3-tier GPU & GOST R 52872-2019 ready
    ========================================================================== */
 
 .hero-section .hero-grid {
@@ -111,15 +114,14 @@ html[data-season="newyear"] .cta-card::before {
   z-index: 2;
 }
 
-/* Exterior Top-Edge Sculpted SSS Snowdrift + Glass Icicles + Rim Garland
-   Generous headroom (top: -22px) so snow ridges & curls NEVER clip! */
+/* Exterior Top-Edge Bump-Lit SSS Snowdrift + Glass Icicles + Rim Garland */
 .season-cap-canvas {
   position: absolute;
   left: -4px;
   right: -4px;
   top: -22px;
   width: calc(100% + 8px);
-  height: 68px;
+  height: 70px;
   z-index: 6;
   pointer-events: none;
   user-select: none;
@@ -132,7 +134,7 @@ html[data-season="newyear"] .cta-card::before {
   right: -2px;
   top: -18px;
   width: calc(100% + 4px);
-  height: 54px;
+  height: 56px;
 }
 
 html[data-season="winter"] .chalkboard-card,
@@ -145,7 +147,7 @@ html[data-season="newyear"] .live-widget {
   margin-top: 16px;
 }
 
-/* Luminous icy outer border rim on focal dark surfaces */
+/* Luminous icy / golden outer border rim on focal dark surfaces */
 html[data-season="winter"]:not([data-gfx-tier="lite"]) .chalkboard-card,
 html[data-season="winter"]:not([data-gfx-tier="lite"]) .stats-banner,
 html[data-season="winter"]:not([data-gfx-tier="lite"]) .cta-card,
@@ -165,6 +167,17 @@ html[data-season="newyear"]:not([data-gfx-tier="lite"]) .facts-grid > .fact-card
   box-shadow:
     0 -5px 24px -4px rgba(251, 191, 36, 0.34),
     inset 0 1px 0 rgba(254, 240, 138, 0.4),
+    var(--shadow-lg);
+}
+
+html[data-season="newyear"][data-season-time="evening"]:not([data-gfx-tier="lite"]) .chalkboard-card,
+html[data-season="newyear"][data-season-time="evening"]:not([data-gfx-tier="lite"]) .stats-banner,
+html[data-season="newyear"][data-season-time="evening"]:not([data-gfx-tier="lite"]) .cta-card,
+html[data-season="newyear"][data-season-time="evening"]:not([data-gfx-tier="lite"]) .facts-grid > .fact-card:first-child {
+  border-color: rgba(253, 224, 71, 0.6);
+  box-shadow:
+    0 -6px 28px -3px rgba(251, 191, 36, 0.48),
+    inset 0 1px 0 rgba(254, 240, 138, 0.52),
     var(--shadow-lg);
 }
 
@@ -202,7 +215,6 @@ html[data-season="autumn"] .cta-card {
 
 /* ==========================================================================
    Footer Luxury 2.5D Holiday Gifts & Multi-Layer Snowbank Diorama
-   Generous height so tall gift bows, spruce sprigs & lanterns NEVER clip!
    ========================================================================== */
 
 html[data-season="newyear"] .site-footer,
@@ -212,14 +224,18 @@ html[data-season="winter"] .site-footer {
 }
 
 html[data-season="newyear"] .site-footer {
-  min-height: 148px;
+  min-height: 154px;
   padding-top: 32px;
-  padding-bottom: calc(64px + var(--safe-bottom, 0px));
+  padding-bottom: calc(66px + var(--safe-bottom, 0px));
   background: linear-gradient(180deg, #060d1f 0%, #0b1733 65%, #112448 100%);
 }
 
+html[data-season="newyear"][data-season-time="evening"] .site-footer {
+  background: linear-gradient(180deg, #040918 0%, #0a1530 58%, #162a4f 100%);
+}
+
 html[data-season="winter"] .site-footer {
-  min-height: 118px;
+  min-height: 120px;
   padding-top: 30px;
   padding-bottom: calc(48px + var(--safe-bottom, 0px));
 }
@@ -229,9 +245,8 @@ html[data-season="winter"] .site-footer {
   z-index: 2;
 }
 
-/* Add subtle protective text readability glow over festive footer background */
 html[data-season="newyear"] .site-footer .footer-inner {
-  text-shadow: 0 1px 6px rgba(4, 10, 26, 0.85);
+  text-shadow: 0 1px 6px rgba(4, 10, 26, 0.88);
 }
 
 .season-footer-canvas {
@@ -247,7 +262,7 @@ html[data-season="newyear"] .site-footer .footer-inner {
 }
 
 /* ==========================================================================
-   Seasonal Hero Atmosphere Grading (preserves WCAG AA contrast)
+   Dual Lighting Scenarios: Frosty Day vs Cozy December Evening (WCAG AA safe)
    ========================================================================== */
 
 html[data-season="winter"]:not([data-gfx-tier="lite"]) .hero-section {
@@ -269,6 +284,25 @@ html[data-season="winter"]:not([data-gfx-tier="lite"]) .hero-scrim {
     );
 }
 
+html[data-season="winter"][data-season-time="evening"]:not([data-gfx-tier="lite"]) .hero-section {
+  background:
+    radial-gradient(circle at 14% 14%, rgba(56, 189, 248, 0.22) 0%, transparent 46%),
+    radial-gradient(circle at 86% 24%, rgba(99, 102, 241, 0.22) 0%, transparent 48%),
+    linear-gradient(135deg, #dbe8fd 0%, #e7eefb 52%, #cfdcf8 100%);
+}
+
+html[data-season="winter"][data-season-time="evening"]:not([data-gfx-tier="lite"]) .hero-scrim {
+  background:
+    radial-gradient(circle at 18% 28%, rgba(240, 247, 255, 0.72) 0%, transparent 54%),
+    linear-gradient(
+      102deg,
+      rgba(232, 241, 255, 0.92) 0%,
+      rgba(232, 241, 255, 0.8) 42%,
+      rgba(191, 219, 254, 0.26) 70%,
+      rgba(15, 23, 42, 0.28) 100%
+    );
+}
+
 html[data-season="newyear"]:not([data-gfx-tier="lite"]) .hero-section {
   background:
     radial-gradient(circle at 14% 14%, rgba(59, 130, 246, 0.22) 0%, transparent 46%),
@@ -285,6 +319,26 @@ html[data-season="newyear"]:not([data-gfx-tier="lite"]) .hero-scrim {
       rgba(239, 244, 255, 0.8) 42%,
       rgba(254, 243, 199, 0.22) 72%,
       rgba(11, 18, 36, 0.18) 100%
+    );
+}
+
+/* Cozy December Evening (16:00+ MSK): richer twilight right + warm lantern gold glow */
+html[data-season="newyear"][data-season-time="evening"]:not([data-gfx-tier="lite"]) .hero-section {
+  background:
+    radial-gradient(circle at 14% 14%, rgba(79, 70, 229, 0.2) 0%, transparent 46%),
+    radial-gradient(circle at 84% 22%, rgba(245, 158, 11, 0.34) 0%, transparent 50%),
+    linear-gradient(135deg, #dde7fc 0%, #eaf0fc 50%, #fde68a 100%);
+}
+
+html[data-season="newyear"][data-season-time="evening"]:not([data-gfx-tier="lite"]) .hero-scrim {
+  background:
+    radial-gradient(circle at 18% 28%, rgba(255, 252, 242, 0.72) 0%, transparent 54%),
+    linear-gradient(
+      102deg,
+      rgba(236, 242, 255, 0.92) 0%,
+      rgba(238, 243, 255, 0.82) 42%,
+      rgba(254, 240, 138, 0.2) 68%,
+      rgba(10, 18, 40, 0.34) 100%
     );
 }
 
@@ -317,8 +371,7 @@ html[data-season="autumn"]:not([data-gfx-tier="lite"]) .hero-section {
 }
 
 /* ==========================================================================
-   Unclipped Photorealistic Header Border Garland (24px top headroom!)
-   Top bows, snow pillows & upward needles NEVER get sliced off!
+   Unclipped Header Border Garland (24px top headroom + evening light cones!)
    ========================================================================== */
 
 html[data-season="newyear"] .site-header,
@@ -339,7 +392,7 @@ html[data-season="newyear"] .site-header {
   left: 0;
   right: 0;
   top: calc(100% - 22px);
-  height: 118px;
+  height: 128px;
   pointer-events: none;
   user-select: none;
   z-index: 12;
@@ -418,13 +471,13 @@ body.modal-open .season-garland {
 @media (max-width: 1024px) {
   .season-garland {
     top: calc(100% - 18px);
-    height: 94px;
+    height: 102px;
     transform-origin: center 18px;
   }
 
   .season-cap-canvas {
     top: -18px;
-    height: 54px;
+    height: 56px;
   }
 }
 
@@ -436,7 +489,7 @@ body.modal-open .season-garland {
 
   .season-garland {
     top: calc(100% - 14px);
-    height: 76px;
+    height: 84px;
     transform-origin: center 14px;
   }
 
@@ -450,11 +503,11 @@ body.modal-open .season-garland {
     right: 2px;
     width: calc(100% - 4px);
     top: -14px;
-    height: 44px;
+    height: 46px;
   }
 
   html[data-season="newyear"] .site-footer {
-    min-height: 176px;
+    min-height: 180px;
     padding-bottom: calc(116px + var(--safe-bottom, 0px));
   }
 
@@ -470,7 +523,7 @@ body.modal-open .season-garland {
 @media (max-width: 480px) {
   .season-garland {
     top: calc(100% - 12px);
-    height: 66px;
+    height: 72px;
     transform-origin: center 12px;
   }
 
