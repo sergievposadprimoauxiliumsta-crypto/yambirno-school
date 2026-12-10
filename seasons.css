@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Living Seasons v6.0 — Cinema Photorealistic Engine
-   Pre-Baked Spruce Stamps, Coupled Wave Garland, SSS Snowdrifts, Ringed
-   Refractive Icicles, Feathered Window Frost, 2.5D Isometric Footer Gifts
-   Strict CSP safe, zero inline styles, 3-tier GPU & GOST R 52872-2019 ready
+   Living Seasons v7.0 — Photorealistic Cinema Diorama Engine
+   Unclipped Botanical Conifers, Sculpted SSS Snowdrifts, Glass Icicles,
+   Feathered Window Frost, Luxury 2.5D Footer Gift Diorama & 3-Tier GPU
+   Strict CSP safe, zero inline styles, GOST R 52872-2019 & print ready
    ========================================================================== */
 
 .hero-section .hero-grid {
@@ -111,14 +111,15 @@ html[data-season="newyear"] .cta-card::before {
   z-index: 2;
 }
 
-/* Exterior Top-Edge SSS Snowdrift + Ringed Icicles + Rim Garland */
+/* Exterior Top-Edge Sculpted SSS Snowdrift + Glass Icicles + Rim Garland
+   Generous headroom (top: -22px) so snow ridges & curls NEVER clip! */
 .season-cap-canvas {
   position: absolute;
-  left: 3px;
-  right: 3px;
-  top: -18px;
-  width: calc(100% - 6px);
-  height: 54px;
+  left: -4px;
+  right: -4px;
+  top: -22px;
+  width: calc(100% + 8px);
+  height: 68px;
   z-index: 6;
   pointer-events: none;
   user-select: none;
@@ -127,18 +128,21 @@ html[data-season="newyear"] .cta-card::before {
 }
 
 .season-cap-canvas--compact {
-  top: -14px;
-  height: 42px;
+  left: -2px;
+  right: -2px;
+  top: -18px;
+  width: calc(100% + 4px);
+  height: 54px;
 }
 
 html[data-season="winter"] .chalkboard-card,
 html[data-season="newyear"] .chalkboard-card {
-  margin-top: 16px;
+  margin-top: 20px;
 }
 
 html[data-season="winter"] .live-widget,
 html[data-season="newyear"] .live-widget {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
 /* Luminous icy outer border rim on focal dark surfaces */
@@ -157,10 +161,10 @@ html[data-season="newyear"]:not([data-gfx-tier="lite"]) .chalkboard-card,
 html[data-season="newyear"]:not([data-gfx-tier="lite"]) .stats-banner,
 html[data-season="newyear"]:not([data-gfx-tier="lite"]) .cta-card,
 html[data-season="newyear"]:not([data-gfx-tier="lite"]) .facts-grid > .fact-card:first-child {
-  border-color: rgba(253, 224, 71, 0.48);
+  border-color: rgba(253, 224, 71, 0.46);
   box-shadow:
-    0 -5px 24px -4px rgba(251, 191, 36, 0.36),
-    inset 0 1px 0 rgba(254, 240, 138, 0.42),
+    0 -5px 24px -4px rgba(251, 191, 36, 0.34),
+    inset 0 1px 0 rgba(254, 240, 138, 0.4),
     var(--shadow-lg);
 }
 
@@ -197,7 +201,8 @@ html[data-season="autumn"] .cta-card {
 }
 
 /* ==========================================================================
-   Footer 2.5D Isometric Holiday Gifts & Two-Layer Snowbank (.site-footer)
+   Footer Luxury 2.5D Holiday Gifts & Multi-Layer Snowbank Diorama
+   Generous height so tall gift bows, spruce sprigs & lanterns NEVER clip!
    ========================================================================== */
 
 html[data-season="newyear"] .site-footer,
@@ -207,13 +212,26 @@ html[data-season="winter"] .site-footer {
 }
 
 html[data-season="newyear"] .site-footer {
-  padding-top: 38px;
-  padding-bottom: calc(50px + var(--safe-bottom, 0px));
+  min-height: 148px;
+  padding-top: 32px;
+  padding-bottom: calc(64px + var(--safe-bottom, 0px));
+  background: linear-gradient(180deg, #060d1f 0%, #0b1733 65%, #112448 100%);
+}
+
+html[data-season="winter"] .site-footer {
+  min-height: 118px;
+  padding-top: 30px;
+  padding-bottom: calc(48px + var(--safe-bottom, 0px));
 }
 
 .site-footer > :not(.season-footer-canvas) {
   position: relative;
   z-index: 2;
+}
+
+/* Add subtle protective text readability glow over festive footer background */
+html[data-season="newyear"] .site-footer .footer-inner {
+  text-shadow: 0 1px 6px rgba(4, 10, 26, 0.85);
 }
 
 .season-footer-canvas {
@@ -299,7 +317,8 @@ html[data-season="autumn"]:not([data-gfx-tier="lite"]) .hero-section {
 }
 
 /* ==========================================================================
-   Photorealistic Volumetric Header Border Garland (Zero Click Interception)
+   Unclipped Photorealistic Header Border Garland (24px top headroom!)
+   Top bows, snow pillows & upward needles NEVER get sliced off!
    ========================================================================== */
 
 html[data-season="newyear"] .site-header,
@@ -319,13 +338,13 @@ html[data-season="newyear"] .site-header {
   position: absolute;
   left: 0;
   right: 0;
-  top: calc(100% - 8px);
-  height: 98px;
+  top: calc(100% - 22px);
+  height: 118px;
   pointer-events: none;
   user-select: none;
   z-index: 12;
   overflow: visible;
-  transform-origin: top center;
+  transform-origin: center 22px;
   transition: transform 280ms var(--ease-out-expo, ease), opacity 220ms ease;
 }
 
@@ -393,17 +412,19 @@ body.modal-open .season-garland {
 }
 
 /* ==========================================================================
-   Tablet & Mobile Responsive Adaptation (anchors garland cleanly below header)
+   Tablet & Mobile Responsive Adaptation (Zero Clipping on Any Width!)
    ========================================================================== */
 
 @media (max-width: 1024px) {
   .season-garland {
-    height: 76px;
+    top: calc(100% - 18px);
+    height: 94px;
+    transform-origin: center 18px;
   }
 
   .season-cap-canvas {
-    top: -14px;
-    height: 42px;
+    top: -18px;
+    height: 54px;
   }
 }
 
@@ -414,29 +435,31 @@ body.modal-open .season-garland {
   }
 
   .season-garland {
-    top: calc(100% - 6px);
-    height: 60px;
+    top: calc(100% - 14px);
+    height: 76px;
+    transform-origin: center 14px;
   }
 
   html[data-season="newyear"] .hero-section {
-    padding-top: 46px;
+    padding-top: 52px;
   }
 
   .season-cap-canvas,
   .season-cap-canvas--compact {
-    left: 6px;
-    right: 6px;
-    width: calc(100% - 12px);
-    top: -12px;
-    height: 34px;
+    left: 2px;
+    right: 2px;
+    width: calc(100% - 4px);
+    top: -14px;
+    height: 44px;
   }
 
   html[data-season="newyear"] .site-footer {
-    padding-bottom: calc(102px + var(--safe-bottom, 0px));
+    min-height: 176px;
+    padding-bottom: calc(116px + var(--safe-bottom, 0px));
   }
 
   html[data-season="newyear"] body.has-quick-dock .site-footer {
-    padding-bottom: calc(146px + var(--safe-bottom, 0px));
+    padding-bottom: calc(158px + var(--safe-bottom, 0px));
   }
 
   body.has-quick-dock .season-preview-bar {
@@ -446,7 +469,9 @@ body.modal-open .season-garland {
 
 @media (max-width: 480px) {
   .season-garland {
-    height: 52px;
+    top: calc(100% - 12px);
+    height: 66px;
+    transform-origin: center 12px;
   }
 
   .season-preview-bar {
