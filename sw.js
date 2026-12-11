@@ -18,6 +18,10 @@ const ASSETS_TO_CACHE = [
 ];
 
 const OPTIONAL_ASSETS = [
+  "./seasons/winter.js",
+  "./seasons/spring.js",
+  "./seasons/summer.js",
+  "./seasons/autumn.js",
   "./privacy.html",
   "./404.html",
   "./manifest.json",
