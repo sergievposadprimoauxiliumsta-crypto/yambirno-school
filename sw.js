@@ -1,5 +1,5 @@
 const CACHE_PREFIX = "yambirno-school-";
-const CACHE_NAME = CACHE_PREFIX + "v33";
+const CACHE_NAME = CACHE_PREFIX + "v36";
 const NETWORK_TIMEOUT_MS = 4000;
 const SNAPSHOT_TIMEOUT_MS = 4500;
 
