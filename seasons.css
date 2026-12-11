@@ -1,10 +1,9 @@
 /* ==========================================================================
-   Living Seasons v9.0 — Botanical Cinema Diorama, Curl-Noise Snow & Living Frost
-   - Grounded Hero Snow Horizon + Multi-Layer Swaying Needle-by-Needle Spruces
-   - Scroll-Triggered Frost Crystallization + Organic Dew Thaw (Zero Rings!)
-   - Scroll-Angle Specular Glint + Curl-Noise Turbulence + Ground Pozemka
-   - Discreet Star & Gift Easter Eggs (Zero Extra UI, Zero Click Blocking)
-   - Deep Footer Winter Horizon (Distant Conifer Forest, Village Lights, Mist)
+   Living Seasons v12.0 — Seamless Snow Diorama, Braided Garland & Postcard Footer
+   - Seamless Hero Horizon Blend (zero bottom seam) + Dual Rim-Lit Snowdrifts
+   - Elevated Footer Text Zone (Desktop + Mobile Quick-Dock Safe Area)
+   - Wrap-Around 3D Spruce Garlands, Cascading Snow Echo & Daytime Sunbeams
+   - Rural Schoolhouse Footer Silhouette, Lunar 22° Halo & Ice Caustics
    Strict CSP safe, zero inline styles, 3-tier GPU & GOST R 52872-2019 ready
    ========================================================================== */
 
@@ -232,7 +231,7 @@ html[data-season="autumn"] .cta-card {
 }
 
 /* ==========================================================================
-   Footer Deep Winter Village Landscape & 2.5D Gift Diorama
+   Footer Postcard 2.0: Starry Text Zone Above Distant Forest, School & Gifts
    ========================================================================== */
 
 html[data-season="newyear"] .site-footer,
@@ -241,21 +240,25 @@ html[data-season="winter"] .site-footer {
   overflow: hidden;
 }
 
-html[data-season="newyear"] .site-footer {
+html[data-season="newyear"] .site-footer,
+html[data-season="newyear"] body.has-quick-dock .site-footer {
+  min-height: 218px;
+  padding-top: 24px;
+  padding-bottom: calc(130px + var(--safe-bottom, 0px));
+  background: linear-gradient(180deg, #050b1b 0%, #091530 56%, #12274e 100%);
+}
+
+html[data-season="newyear"][data-season-time="evening"] .site-footer,
+html[data-season="newyear"][data-season-time="evening"] body.has-quick-dock .site-footer {
+  background: linear-gradient(180deg, #030816 0%, #09132c 54%, #152b54 100%);
+}
+
+html[data-season="winter"] .site-footer,
+html[data-season="winter"] body.has-quick-dock .site-footer {
   min-height: 162px;
-  padding-top: 32px;
-  padding-bottom: calc(70px + var(--safe-bottom, 0px));
-  background: linear-gradient(180deg, #060d1f 0%, #0b1733 65%, #112448 100%);
-}
-
-html[data-season="newyear"][data-season-time="evening"] .site-footer {
-  background: linear-gradient(180deg, #040918 0%, #0a1530 58%, #162a4f 100%);
-}
-
-html[data-season="winter"] .site-footer {
-  min-height: 126px;
-  padding-top: 30px;
-  padding-bottom: calc(50px + var(--safe-bottom, 0px));
+  padding-top: 24px;
+  padding-bottom: calc(84px + var(--safe-bottom, 0px));
+  background: linear-gradient(180deg, #060d1f 0%, #0d1d3e 62%, #152e59 100%);
 }
 
 .site-footer > :not(.season-footer-canvas) {
@@ -263,8 +266,9 @@ html[data-season="winter"] .site-footer {
   z-index: 2;
 }
 
-html[data-season="newyear"] .site-footer .footer-inner {
-  text-shadow: 0 1px 6px rgba(4, 10, 26, 0.9);
+html[data-season="newyear"] .site-footer .footer-inner,
+html[data-season="winter"] .site-footer .footer-inner {
+  text-shadow: 0 1px 6px rgba(4, 10, 26, 0.92);
 }
 
 .season-footer-canvas {
@@ -285,7 +289,8 @@ html[data-season="newyear"] .site-footer .footer-inner {
 
 html[data-season="winter"] .hero-section,
 html[data-season="newyear"] .hero-section {
-  padding-bottom: 84px;
+  padding-bottom: 88px;
+  border-bottom-color: transparent;
 }
 
 html[data-season="winter"]:not([data-gfx-tier="lite"]) .hero-section {
@@ -487,7 +492,7 @@ body.modal-open .season-garland {
 }
 
 /* ==========================================================================
-   Tablet & Mobile Responsive Adaptation (Zero Clipping on Any Width!)
+   Tablet & Mobile Responsive Adaptation (Zero Clipping & Dock Safe-Area!)
    ========================================================================== */
 
 @media (max-width: 1024px) {
@@ -515,9 +520,15 @@ body.modal-open .season-garland {
     transform-origin: center 14px;
   }
 
-  html[data-season="newyear"] .hero-section {
+  html[data-season="newyear"] .hero-section,
+  html[data-season="winter"] .hero-section {
     padding-top: 52px;
-    padding-bottom: 64px;
+    padding-bottom: 68px;
+  }
+
+  html[data-season="winter"] .live-widget,
+  html[data-season="newyear"] .live-widget {
+    margin-top: 28px;
   }
 
   .season-cap-canvas,
@@ -530,12 +541,27 @@ body.modal-open .season-garland {
   }
 
   html[data-season="newyear"] .site-footer {
-    min-height: 184px;
-    padding-bottom: calc(118px + var(--safe-bottom, 0px));
+    min-height: 214px;
+    padding-top: 22px;
+    padding-bottom: calc(128px + var(--safe-bottom, 0px));
   }
 
-  html[data-season="newyear"] body.has-quick-dock .site-footer {
-    padding-bottom: calc(160px + var(--safe-bottom, 0px));
+  html[data-season="newyear"]:not([data-gfx-tier="lite"]) body.has-quick-dock .site-footer {
+    min-height: 288px;
+    padding-top: 22px;
+    padding-bottom: calc(202px + var(--safe-bottom, 0px));
+  }
+
+  html[data-season="winter"] .site-footer {
+    min-height: 168px;
+    padding-top: 22px;
+    padding-bottom: calc(86px + var(--safe-bottom, 0px));
+  }
+
+  html[data-season="winter"]:not([data-gfx-tier="lite"]) body.has-quick-dock .site-footer {
+    min-height: 234px;
+    padding-top: 22px;
+    padding-bottom: calc(154px + var(--safe-bottom, 0px));
   }
 
   body.has-quick-dock .season-preview-bar {
