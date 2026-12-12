@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-09T14:50:50+03:00",
-  "updatedLabel": "09.12.2026 14:50",
+  "updatedAt": "2026-12-12T03:44:33+03:00",
+  "updatedLabel": "12.12.2026 03:44",
   "panelRows": [
     [
       "ПАНЕЛЬ УПРАВЛЕНИЯ САЙТОМ — Ямбирнский филиал МОУ «Лесно-Конобеевская СШ»"
@@ -259,27 +259,14 @@
     ],
     [
       "Фото 1",
-      "https://drive.google.com/file/d/1pvZaMZWYiPJ40ThwJFzkcoU8D4YK_t7V/view?usp=sharing",
-      "Разные традиции — общие ценности",
-      "Выставки семейного творчества, фестивали культур и национальных блюд в Ямбирнском филиале."
+      "assets/img/gallery/creativity/collective-artworks.jpg",
+      "Творчество и выставки",
+      "Коллективные творческие работы на выставке."
     ],
     [
       "Фото 2",
-      "https://drive.google.com/file/d/11ioS_HrW3_eE31cfPdxnqNxaB5SI_jho/view?usp=sharing",
-      "Открытая практика и современный урок",
-      "Индивидуальное внимание к каждому из 36 учеников, работа у интерактивной доски и проектная деятельность."
-    ],
-    [
-      "Фото 3",
-      "https://drive.google.com/file/d/1Q09i0gnxy6xqMDIJeNSoaXsohKF5N3wm/view?usp=sharing",
-      "Память поколений и волонтёрство",
-      "Шествие «Бессмертного полка», краеведческая работа и волонтёрская мастерская помощи."
-    ],
-    [
-      "Фото 4",
-      "https://drive.google.com/file/d/1FNZXmE10ulmujrISGG606Ozr0avCmUZy/view?usp=sharing",
-      "Школа и семья — действуем вместе",
-      "Совместные спортивные эстафеты детей и родителей, занятия в сельской библиотеке и Совет школы."
+      "assets/img/gallery/traditions/book-exhibition.jpg",
+      "Традиции и памятные даты"
     ],
     [
       "БЛОК 7. ПЕДАГОГИЧЕСКИЙ КОЛЛЕКТИВ"
@@ -432,10 +419,6 @@
     ]
   ],
   "mediaMap": {
-    "1pvZaMZWYiPJ40ThwJFzkcoU8D4YK_t7V": "data/media/1pvZaMZWYiPJ40ThwJFzkcoU8D4YK_t7V.jpg",
-    "11ioS_HrW3_eE31cfPdxnqNxaB5SI_jho": "data/media/11ioS_HrW3_eE31cfPdxnqNxaB5SI_jho.jpg",
-    "1Q09i0gnxy6xqMDIJeNSoaXsohKF5N3wm": "data/media/1Q09i0gnxy6xqMDIJeNSoaXsohKF5N3wm.jpg",
-    "1FNZXmE10ulmujrISGG606Ozr0avCmUZy": "data/media/1FNZXmE10ulmujrISGG606Ozr0avCmUZy.jpg",
     "15E_iWx50ASKyYu1_h377Ai7IPWie-6Ih": "data/media/15E_iWx50ASKyYu1_h377Ai7IPWie-6Ih.png",
     "144n8C4aN2Y7UyFCFt30ZTsVNS6CEizjK": "data/media/144n8C4aN2Y7UyFCFt30ZTsVNS6CEizjK.png",
     "1CmW5n668caT98JDikZYl13rx5niDrwC1": "data/media/1CmW5n668caT98JDikZYl13rx5niDrwC1.png",
